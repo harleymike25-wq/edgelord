@@ -1199,3 +1199,15 @@ into submission") but mostly plain, and the hypothetical's 23-17 is a 6-point
 game against a 7.9 projection. Sol's review **failed before any spend**:
 OpenAI returned 429 `credit_balance_exhausted` (the API account has no
 credits), so nothing was stored or charged. Not yet synced to the site.
+
+**First Sol review: MIN -4.5 at NE (2026-12-10).** After the owner added
+OpenAI credits, `review --game 2026_14_MIN_NE --confirm` worked first time:
+the Responses API request, strict JSON schema and reply parsing all held
+against the real `gpt-6.2-sol`. Spent **$0.0049** (quoted ~$0.02). Sol
+**agrees, confidence 55**, weakest point: the 6.1-point quarterback adjustment
+rests on 87 DeVito dropbacks and partly overlaps team strength. The case
+against came back in the dark voice ("Gillette gets to watch Edgelord win the
+game and lose the bet") and argued football: quick throws to Henry and Douglas
+against a blitz missing Rodgers and Van Ginkel, field goals in a low total, a
+garbage-time touchdown. Stored in `reviews`; not shown on the site (sync does
+not read reviews).
