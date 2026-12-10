@@ -1128,3 +1128,18 @@ about four weeks. Fingerprint `1ce3b48fab`, named blind-v10, before any Week 14
 pick. 4 new tests; full suite 449 passing. No model calls, $0. The
 uncommitted pass-on-coin-flips test (`coin-flip-shadow`) filters on blind-v9
 and will see no Week 14 picks until it is pointed at blind-v10.
+
+**Model switched to Claude Sonnet 5.5 at effort high (2026-12-10).** Owner's
+call; Opus 5.5 at effort medium felt like it was not working hard enough.
+`bot/.env` (not tracked): `EDGELORD_MODEL=claude-sonnet-5-5`,
+`EDGELORD_EFFORT=high` (were `claude-opus-5-5`, `medium`). Sonnet 5.5 is $2 /
+$10 per million tokens against Opus 5.5's $4 / $20, so a pick at high effort
+should cost about what one at medium did on Opus; not yet measured. Added
+Sonnet 5.5 and Sonnet 5 to `MODEL_PRICING`: without them the spend tracker
+priced Sonnet as Opus 4.8 ($5 / $25), about 2.5 times over. No request change
+needed: server-side fallbacks are sent only for Fable and Mythos models, and
+the requests already use adaptive thinking with no sampling parameters or
+forced tool choice. The recipe fingerprint is unchanged (model and effort are
+not part of it), so picks stamp as `blind-v10+1ce3b48fab claude-sonnet-5-5
+high` and read as their own record beside the Opus picks. No model calls, $0.
+Whether Sonnet picks as well as Opus is unknown until it is graded.
