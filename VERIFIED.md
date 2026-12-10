@@ -1220,3 +1220,17 @@ Edgelord's write-up as "Sol · the case against", in italics, then the
 confession and the weakest link (`components/Sol.tsx`). 1 new test; full
 suite 461 passing; `tsc --noEmit` clean. Synced (208 game docs) and checked in
 the local preview on MIN at NE: panel renders, no console errors.
+
+**Early/gameday slots shelved (2026-12-10).** Owner's call after a check found
+the work was plumbing only: no command passed `slot` or `model_reply` (0 of
+368 picks had either), `shadow.recall()` / `reply_of()` were never called,
+the sync's `early_pick` never filled, the site did not read it, there were no
+tests, and `discard()` did not delete a replaced pick's reviews. The
+uncommitted `store()` had run every live pick since Week 11, always with no
+slot, which takes the same path as the committed one, so no stored pick or
+grade is affected. Committed to branch `shelved/early-gameday-slots`
+(`e2f6a32`, pushed) and removed from main. The live database keeps the two
+empty `slot` and `model_reply` columns, which main no longer reads or writes.
+Main: full suite 461 passing, fingerprint still `a483be8ac6` (blind-v11),
+sync and record unchanged. The read-only replay `backtest_blind_v9.cjs` was
+finished and is on main (`36af8df`).
