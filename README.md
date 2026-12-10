@@ -303,3 +303,18 @@ grades it honestly.
 Watch the CLV column. If average CLV sits at or below zero after a few weeks, the
 model is describing the market rather than beating it — and that will be visible
 long before win-loss record says anything meaningful.
+
+## ChatGPT review
+
+A second opinion on each standing pick from OpenAI's API, stored beside the
+pick and graded on its own; it never changes a pick. Needs `OPENAI_API_KEY`
+and `OPENAI_REVIEW_MODEL` in `bot/.env`. From `bot/`:
+
+```powershell
+.venv\Scripts\python.exe -m edgelord.cli review --week 14            # quote only
+.venv\Scripts\python.exe -m edgelord.cli review --week 14 --confirm  # send
+.venv\Scripts\python.exe -m edgelord.cli review-report
+```
+
+Review spend has its own monthly ceiling, `OPENAI_REVIEW_MONTHLY_BUDGET_USD`
+(default $5), and also counts toward the overall model ceiling.

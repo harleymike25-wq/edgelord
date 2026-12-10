@@ -97,6 +97,41 @@ def anthropic_key() -> str:
     return key
 
 
+# --- ChatGPT review (edgelord/review.py) ---------------------------------------
+# A second opinion on each pick from OpenAI's API. It never changes a pick; it
+# is stored beside it and graded on its own.
+OPENAI_REVIEW_MODEL = os.getenv("OPENAI_REVIEW_MODEL", "gpt-6.2-sol")
+OPENAI_REVIEW_EFFORT = os.getenv("OPENAI_REVIEW_EFFORT", "medium")
+# Ceiling on review spend per calendar month, in USD. Review calls are also
+# written to api_usage, so they count toward MONTHLY_BUDGET_USD as well.
+REVIEW_MONTHLY_BUDGET_USD = float(os.getenv("OPENAI_REVIEW_MONTHLY_BUDGET_USD", "5"))
+
+# USD per million tokens, (input, output). gpt-6.2-sol is the Sol tier as
+# third-party guides listed it in December 2026; not yet confirmed on OpenAI's
+# own page. A model not listed is priced as the dearest tier, so an unknown
+# price can only make the budget guard stop early, never late.
+OPENAI_PRICING: dict[str, tuple[float, float]] = {
+    "gpt-6.2-sol": (2.0, 10.0),
+}
+OPENAI_PRICE_UNKNOWN = (8.0, 40.0)
+
+
+def openai_price(model: str) -> tuple[float, float]:
+    return OPENAI_PRICING.get(model, OPENAI_PRICE_UNKNOWN)
+
+
+def openai_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
+    inp, out = openai_price(model)
+    return (input_tokens / 1_000_000) * inp + (output_tokens / 1_000_000) * out
+
+
+def openai_key() -> str:
+    key = (os.getenv("OPENAI_API_KEY") or "").strip()
+    if not key:
+        raise RuntimeError("OPENAI_API_KEY is not set in bot/.env.")
+    return key
+
+
 def odds_key() -> str:
     key = os.getenv("ODDS_API_KEY")
     if not key:

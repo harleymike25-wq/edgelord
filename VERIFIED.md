@@ -1143,3 +1143,27 @@ forced tool choice. The recipe fingerprint is unchanged (model and effort are
 not part of it), so picks stamp as `blind-v10+1ce3b48fab claude-sonnet-5-5
 high` and read as their own record beside the Opus picks. No model calls, $0.
 Whether Sonnet picks as well as Opus is unknown until it is graded.
+
+**ChatGPT review step built, not yet run (2026-12-10).** Owner's call: a second
+opinion on each pick from OpenAI's API (`edgelord/review.py`). The reviewer is
+shown a standing pick as published (number, side, tier, projection, factor
+table, write-up) and returns, as strict JSON, the side it would take at that
+same number, a confidence (50-100), the weakest point in the case and under
+120 words of reasoning. Agreement is worked out in code from the side. It
+never changes a pick, its tier or the record, and nothing it says reaches the
+predictor's prompt: verdicts go to a new `reviews` table, one per pick per
+model, only for standing picks on games not yet kicked off.
+`edgelord review --week N` quotes first and sends nothing without
+`--confirm`; `review-report` grades the bot when the reviewer agreed and when
+it disagreed, and the reviewer's own side at the pick's number. Model
+`gpt-6.2-sol` (`OPENAI_REVIEW_MODEL` in `bot/.env`; chosen from the owner's
+key's model list, a free call), reasoning effort medium. Priced at $2 / $10
+per million tokens from third-party guides, not yet confirmed on OpenAI's own
+page; an unlisted model is priced at the dearest tier ($8 / $40). Own ceiling
+`OPENAI_REVIEW_MONTHLY_BUDGET_USD`, default $5, checked before every call;
+calls are also written to `api_usage`, so they count toward the $25 overall
+ceiling too. Spend is recorded even when a reply fails. Quote on pick #612
+(GB at LA): about 1,100 tokens in and 1,500 out, $0.017, so about $0.30 for a
+16-game week. The request uses OpenAI's Responses API over httpx (no new
+dependency) and has only been tested against a faked reply: 11 new tests,
+full suite 460 passing. No OpenAI call has been made beyond the model list.

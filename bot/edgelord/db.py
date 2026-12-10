@@ -207,6 +207,26 @@ CREATE TABLE IF NOT EXISTS post_mortems (
 );
 CREATE INDEX IF NOT EXISTS idx_post_mortems_game ON post_mortems(game_id);
 
+-- A second opinion on a pick from another provider's model (review.py).
+-- Nothing here changes a pick, its tier or the record: it is graded by
+-- joining results through prediction_id. `review_side` is the side the
+-- reviewer would take at the pick's own number; agreement is worked out in
+-- code from that, not asked for.
+CREATE TABLE IF NOT EXISTS reviews (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    prediction_id  INTEGER NOT NULL REFERENCES predictions(id),
+    game_id        TEXT NOT NULL,
+    created_at     TEXT NOT NULL,
+    model          TEXT NOT NULL,
+    review_side    TEXT NOT NULL,
+    confidence     INTEGER,      -- 50-100, the reviewer's own
+    weakest_point  TEXT,
+    reasoning      TEXT,
+    cost_usd       REAL NOT NULL DEFAULT 0,
+    UNIQUE(prediction_id, model)
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_game ON reviews(game_id);
+
 -- Live picks whose inputs changed since they were made (see recheck.py).
 -- Rewritten per week on every check; a rerun clears its game's flag.
 CREATE TABLE IF NOT EXISTS recheck_flags (

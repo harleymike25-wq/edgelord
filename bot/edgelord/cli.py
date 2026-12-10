@@ -537,6 +537,74 @@ def cmd_split_test(args) -> int:
     return 0
 
 
+def cmd_review(args) -> int:
+    """ChatGPT's second opinion on this week's picks. Quotes first; sends only with --confirm."""
+    from . import review
+
+    db.init()
+    season = args.season or config.current_season()
+    model = args.model or config.OPENAI_REVIEW_MODEL
+    if args.week is None and args.game is None:
+        print("give --week or --game", file=sys.stderr)
+        return 1
+    with db.session() as conn:
+        rows = review.pending(conn, season=season, week=args.week, game_id=args.game,
+                              model=model)
+        if not rows:
+            print("nothing to review: no standing picks before kickoff that "
+                  f"{model} has not seen")
+            return 0
+        if args.dry_run:
+            print(review.build_prompt(rows[0]))
+            return 0
+        q = review.quote(rows, model)
+        spent = review.month_spend(conn)
+        print(f"{q['picks']} picks for {model}: about {q['input_tokens']:,} tokens in, "
+              f"{q['output_tokens']:,} out, about ${q['cost_usd']:.2f}"
+              + ("" if q["priced"] else " (no price on file for this model: "
+                 "quoted at the dearest tier)"))
+        print(f"review spend this month ${spent:.2f} of "
+              f"${config.REVIEW_MONTHLY_BUDGET_USD:.2f}")
+        if not args.confirm:
+            print("nothing sent. Rerun with --confirm to send.")
+            return 0
+        total = 0.0
+        for row in rows:
+            pick_text = review.sides(row)[1]
+            try:
+                out = review.review_one(conn, row, model=model, effort=args.effort)
+            except review.ReviewBudgetExceeded as e:
+                print(f"stopping: {e}", file=sys.stderr)
+                break
+            except Exception as e:  # noqa: BLE001
+                print(f"{row['game_id']}: FAILED {e}", file=sys.stderr)
+                continue
+            total += out["cost_usd"]
+            verdict = "agrees" if out["agrees"] else f"would take {out['side']}"
+            print(f"{row['game_id']:<18} {pick_text:<12} {verdict} "
+                  f"({out['confidence']})  weakest: {out['weakest_point']}")
+            if args.verbose:
+                print(f"    {out['reasoning']}")
+        print(f"spent ${total:.4f}")
+    return 0
+
+
+def cmd_review_report(args) -> int:
+    from . import review
+
+    db.init()
+    with db.session() as conn:
+        out = review.report(conn, season=args.season, model=args.model)
+    print(f"{out['reviewed']} picks reviewed, {out['pending']} not yet graded")
+    for key, label in (("bot_all_reviewed", "Bot, all reviewed"),
+                       ("bot_when_agreed", "Bot when it agreed"),
+                       ("bot_when_disagreed", "Bot when it disagreed"),
+                       ("reviewer", "Reviewer's side")):
+        b = out[key]
+        print(f"  {label:<22} {b['record']:<9} units {b['units']:+.2f}")
+    return 0
+
+
 def cmd_postmortem(args) -> int:
     from . import postmortem
 
@@ -1024,6 +1092,24 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--season", type=int)
     s.add_argument("--regrade", action="store_true", help="recompute already-graded rows")
     s.set_defaults(func=cmd_grade)
+
+    s = sub.add_parser(
+        "review", help="ChatGPT's second opinion on standing picks (quotes; sends with --confirm)",
+    )
+    s.add_argument("--season", type=int)
+    s.add_argument("--week", type=int)
+    s.add_argument("--game")
+    s.add_argument("--model", help="OpenAI model (default OPENAI_REVIEW_MODEL)")
+    s.add_argument("--effort", choices=["low", "medium", "high"])
+    s.add_argument("--confirm", action="store_true", help="send the calls after the quote")
+    s.add_argument("--dry-run", action="store_true", help="print the first prompt, send nothing")
+    s.add_argument("--verbose", action="store_true", help="print each review's reasoning")
+    s.set_defaults(func=cmd_review)
+
+    s = sub.add_parser("review-report", help="grade ChatGPT's reviews against results")
+    s.add_argument("--season", type=int)
+    s.add_argument("--model")
+    s.set_defaults(func=cmd_review_report)
 
     s = sub.add_parser(
         "split-test", help="split picks as made against the projected winner, from 2026 Week 14",
