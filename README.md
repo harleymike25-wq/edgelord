@@ -71,6 +71,19 @@ $py = ".venv\Scripts\python.exe"
 & $py -m edgelord.cli sync                          # mirror to Firestore + snapshot
 ```
 
+## Pass-on-coin-flips shadow test
+
+Starting with Week 14 of 2026, run this from `bot/` to compare the standing
+blind-v9/v10 picks against passing on every pick tagged `coin_flip`:
+
+```powershell
+.venv\Scripts\python.exe -m edgelord.cli coin-flip-shadow --week 14
+```
+
+Omit `--week` for the full trial record. The report uses the same picks,
+prices, and grades as the standing picks and counts passes as soon as picks are
+published. It runs locally without model calls or writes to the database.
+
 ## Dashboard
 
 The Next.js app at the repository root displays the slate, each game's write-up,

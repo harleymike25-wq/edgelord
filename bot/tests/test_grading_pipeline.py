@@ -136,3 +136,46 @@ class TestTheChain:
         track.grade(conn)
         assert conn.execute("SELECT COUNT(*) n FROM results").fetchone()["n"] == 1
         assert track.record(conn, season=2026)["overall"]["record"] == "1-0"
+
+
+def test_coin_flip_shadow_only_filters_the_standing_trial_picks(conn):
+    def pick(name, *, week=14, conviction="lean", version="blind-v9+31b432a177 claude-opus-5-5 medium",
+             run_label="blind", side="BBB", market="spread", line=2.5, finished=True):
+        conn.execute(
+            "INSERT INTO games (game_id, season, week, gameday, home_team, away_team, "
+            "home_score, away_score, spread_line, total_line) "
+            "VALUES (?,2026,?,'2026-12-10','BBB','AAA',?,?,3,45.5) "
+            "ON CONFLICT(game_id) DO NOTHING",
+            (name, week, 24 if finished else None, 21 if finished else None),
+        )
+        return conn.execute(
+            "INSERT INTO predictions (game_id, model, created_at, run_label, pick_type, "
+            "pick_side, conviction, line_at_pick, price_at_pick, paragraph, predictor_version) "
+            "VALUES (?,'m','2026-12-10T10:00:00',?,?,?,?,?,-110,'p',?)",
+            (name, run_label, market, side, conviction, line, version),
+        ).lastrowid
+
+    pick("week-13", week=13)
+    pick("week-15", week=15)
+    pick("other-version", version="blind-v7+ecbf3794c5")
+    pick("v10", week=15, version="blind-v10+1ce3b48fab claude-opus-5-5 medium")
+    pick("backtest", run_label="backtest")
+    pick("spread")
+    pick("total", side="over", market="total", line=44.5)
+    pick("coin-flip", conviction="coin_flip", line=3.5)
+    pick("pending-keep", finished=False)
+    pick("pending-pass", conviction="coin_flip", finished=False)
+    old = pick("rechecked", conviction="coin_flip", line=3.5)
+    replacement = pick("rechecked")
+    conn.execute("UPDATE predictions SET superseded_by = ? WHERE id = ?", (replacement, old))
+    track.grade(conn)
+
+    before = conn.total_changes
+    report = track.coin_flip_shadow(conn, week=14)
+    assert conn.total_changes == before
+    baseline, shadow = report["baseline"], report["shadow"]
+    assert (baseline["record"], baseline["pending"], baseline["passes"]) == ("3-1", 2, 0)
+    assert (shadow["record"], shadow["pending"], shadow["passes"]) == ("3-0", 1, 2)
+    assert (shadow["units"], shadow["roi"], shadow["avg_clv"]) == (2.73, 0.909, 0.67)
+    assert track.coin_flip_shadow(conn)["baseline"]["record"] == "5-1"
+    assert track.coin_flip_shadow(conn, week=15)["baseline"]["record"] == "2-0"

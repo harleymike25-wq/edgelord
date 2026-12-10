@@ -840,6 +840,36 @@ def cmd_shadow_report(args) -> int:
     return 0
 
 
+def cmd_coin_flip_shadow(args) -> int:
+    import sqlite3
+    from contextlib import closing
+
+    from . import track
+
+    season = track.COIN_FLIP_SHADOW_SEASON
+    start = track.COIN_FLIP_SHADOW_START_WEEK
+    if args.week is not None and args.week < start:
+        print(f"The shadow test starts in {season} Week {start}.", file=sys.stderr)
+        return 1
+
+    uri = config.DB_PATH.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        comparison = track.coin_flip_shadow(conn, week=args.week)
+
+    slate = f"Week {args.week}" if args.week is not None else f"Week {start} onward"
+    print(f"{season} {slate} · pass-on-coin-flips shadow test")
+    print(f"{'Policy':<20} {'Graded':>6} {'Pending':>7} {'Passes':>6} "
+          f"{'Record':>9} {'Units':>7} {'ROI':>7} {'Avg CLV':>8}")
+    for key, label in (("baseline", "Blind-v9/v10"), ("shadow", "Pass coin flips")):
+        b = comparison[key]
+        roi = "--" if b["roi"] is None else f"{b['roi']:+.1%}"
+        clv = "--" if b["avg_clv"] is None else f"{b['avg_clv']:+.2f}"
+        print(f"{label:<20} {b['plays']:>6} {b['pending']:>7} {b['passes']:>6} "
+              f"{b['record']:>9} {b['units']:>+7.2f} {roi:>7} {clv:>8}")
+    return 0
+
+
 def cmd_report(args) -> int:
     from . import report
 
@@ -1036,6 +1066,12 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("shadow-report", help="shadow picks graded beside the live ones")
     s.add_argument("--season", type=int)
     s.set_defaults(func=cmd_shadow_report)
+
+    s = sub.add_parser(
+        "coin-flip-shadow", help="compare passing on coin flips with the same blind-v9/v10 picks",
+    )
+    s.add_argument("--week", type=int, help="one week of the 2026 test (starts at Week 14)")
+    s.set_defaults(func=cmd_coin_flip_shadow)
 
     s = sub.add_parser(
         "calibrate",

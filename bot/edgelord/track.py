@@ -159,6 +159,43 @@ def _summarise(rows: list) -> dict:
     }
 
 
+COIN_FLIP_SHADOW_SEASON = 2026
+COIN_FLIP_SHADOW_START_WEEK = 14
+# The standing picks the trial reads: blind-v9, and blind-v10 from Week 14 on
+# (blind-v9 with split picks capped at coin_flip, so passing on coin flips
+# also passes on every split from then).
+COIN_FLIP_SHADOW_BASELINES = ("blind-v9+31b432a177", "blind-v10+1ce3b48fab")
+
+
+def coin_flip_shadow(conn, *, week: int | None = None) -> dict:
+    """Compare standing blind-v9/v10 picks with a policy that passes on coin flips."""
+    versions = " OR ".join(
+        "p.predictor_version = ? OR p.predictor_version LIKE ?"
+        for _ in COIN_FLIP_SHADOW_BASELINES)
+    rows = conn.execute(
+        f"""
+        SELECT p.pick_type, p.conviction, r.pick_result, r.profit_units, r.clv_points
+        FROM predictions p JOIN games g ON g.game_id = p.game_id
+        LEFT JOIN results r ON r.prediction_id = p.id
+        WHERE g.season = ? AND g.week >= ? AND (? IS NULL OR g.week = ?)
+          AND p.run_label = 'blind' AND p.superseded_by IS NULL
+          AND ({versions})
+        """,
+        (COIN_FLIP_SHADOW_SEASON, COIN_FLIP_SHADOW_START_WEEK, week, week,
+         *(v for b in COIN_FLIP_SHADOW_BASELINES for v in (b, f"{b} %"))),
+    ).fetchall()
+    graded = [row for row in rows if row["pick_result"] is not None]
+    kept = [row for row in rows if row["conviction"] != "coin_flip"]
+    kept_graded = [row for row in kept if row["pick_result"] is not None]
+    return {
+        "baseline": {**_summarise(graded), "pending": len(rows) - len(graded)},
+        "shadow": {
+            **_summarise(kept_graded),
+            "passes": len(rows) - len(kept),
+            "pending": len(kept) - len(kept_graded),
+        },
+    }
+
 def record(conn, *, season: int | None = None) -> dict:
     """Running performance, overall and sliced by market and confidence."""
     # Backtests are excluded for the same reason they never supersede a live
