@@ -1110,3 +1110,21 @@ team-strength discount, Elo LA by 3.9, edge 2.16; projected total 47 (market
 medium`. The real model returned both situations and the hypothetical ("Rams
 26, Packers 21"), and the paragraph assembled in the intended order. Report
 rendered, synced to Firestore.
+
+**blind-v10: split picks capped at coin_flip (2026-12-10).** Owner's call. A
+split pick takes the points with the side the projection expects to lose (our
+winner by less than the line). Graded from the database: in the blind era
+(v5-v9) splits went **14-22, -9.27u** and picks on the projected winner
+**32-26-1, +3.09u**; splits lost at edges under 1.5 (7-12) and 1.5-4 (7-10)
+alike, while small-edge picks on the projected winner went 10-7-1. Before
+blind mode splits went 32-24-2, the other way. blind-v9 alone: splits 2-4,
+-2.18u after DAL +7 at SEA lost 36-10. Change: every game still gets a pick,
+but a split is never rated above coin_flip (`shadow.SPLIT_TIER_CAP`); the
+uncapped tier is stored on the pick (`factor_points.split`). Not flipped:
+taking the projected winner on those 36 blind splits replays 22-14 (+6.00u),
+but that is fitted to the same games. `edgelord split-test` grades the
+projected winner beside each split pick from 2026 Week 14 on; revisit after
+about four weeks. Fingerprint `1ce3b48fab`, named blind-v10, before any Week 14
+pick. 4 new tests; full suite 449 passing. No model calls, $0. The
+uncommitted pass-on-coin-flips test (`coin-flip-shadow`) filters on blind-v9
+and will see no Week 14 picks until it is pointed at blind-v10.

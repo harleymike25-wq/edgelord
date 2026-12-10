@@ -520,6 +520,23 @@ def cmd_grade(args) -> int:
     return 0
 
 
+def cmd_split_test(args) -> int:
+    from . import track
+
+    db.init()
+    with db.session() as conn:
+        out = track.split_test(conn)
+    print(f"Split picks since {out['since']}: as picked vs the projected winner")
+    for g in out["games"]:
+        print(f"  W{g['week']:<3}{g['game']:<12} pick {g['pick']:<4} "
+              f"({g['conviction']}) {g['result'] or 'pending':<8} "
+              f"winner {g['projected_winner']:<4} {g['flipped_result'] or 'pending'}")
+    for key, label in (("as_picked", "As picked"), ("projected_winner", "Projected winner")):
+        b = out[key]
+        print(f"  {label:<17} {b['record']:<8} units {b['units']:+.2f}  pending {b['pending']}")
+    return 0
+
+
 def cmd_postmortem(args) -> int:
     from . import postmortem
 
@@ -977,6 +994,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--season", type=int)
     s.add_argument("--regrade", action="store_true", help="recompute already-graded rows")
     s.set_defaults(func=cmd_grade)
+
+    s = sub.add_parser(
+        "split-test", help="split picks as made against the projected winner, from 2026 Week 14",
+    )
+    s.set_defaults(func=cmd_split_test)
 
     s = sub.add_parser(
         "postmortem",

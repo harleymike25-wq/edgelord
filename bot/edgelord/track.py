@@ -248,3 +248,65 @@ def record(conn, *, season: int | None = None) -> dict:
             )
         },
     }
+
+
+# The split-pick test. From blind-v10 a split pick -- the points with the side
+# the projection expects to lose -- is capped at coin_flip (shadow.SPLIT_TIER_CAP).
+# This grades the other way of playing those games, the projected winner at
+# the same number, beside what was actually picked. Only games from the start
+# week count: the blind-era splits before it are where the idea came from, so
+# they cannot also be the evidence for it.
+SPLIT_TEST_SEASON = 2026
+SPLIT_TEST_START_WEEK = 14
+
+
+def _flipped(result: str | None) -> tuple[str | None, float]:
+    """The other side of a graded spread pick at the same number and -110."""
+    if result == "win":
+        return "loss", -1.0
+    if result == "loss":
+        return "win", round(payout(DEFAULT_PRICE), 4)
+    return result, 0.0
+
+
+def split_test(conn, *, season: int = SPLIT_TEST_SEASON,
+               start_week: int = SPLIT_TEST_START_WEEK) -> dict:
+    """Split picks as made, against the projected winner on the same games."""
+    rows = conn.execute(
+        """
+        SELECT g.week, g.away_team, g.home_team, p.pick_side, p.projected_margin,
+               p.conviction, r.pick_result, r.profit_units, r.clv_points
+        FROM predictions p JOIN games g ON g.game_id = p.game_id
+        LEFT JOIN results r ON r.prediction_id = p.id
+        WHERE g.season = ? AND g.week >= ? AND p.run_label = 'blind'
+          AND p.superseded_by IS NULL AND p.pick_type = 'spread'
+          AND p.projected_margin IS NOT NULL AND p.projected_margin != 0
+        ORDER BY g.week, p.id
+        """,
+        (season, start_week),
+    ).fetchall()
+    games, picked, flipped = [], [], []
+    for r in rows:
+        winner = r["home_team"] if r["projected_margin"] > 0 else r["away_team"]
+        if r["pick_side"] == winner:
+            continue
+        alt_result, alt_units = _flipped(r["pick_result"])
+        games.append({
+            "week": r["week"], "game": f"{r['away_team']} @ {r['home_team']}",
+            "pick": r["pick_side"], "projected_winner": winner,
+            "conviction": r["conviction"],
+            "result": r["pick_result"], "flipped_result": alt_result,
+        })
+        if r["pick_result"] is not None:
+            picked.append({"pick_type": "spread", "pick_result": r["pick_result"],
+                           "profit_units": r["profit_units"],
+                           "clv_points": r["clv_points"]})
+            flipped.append({"pick_type": "spread", "pick_result": alt_result,
+                            "profit_units": alt_units, "clv_points": None})
+    pending = sum(g["result"] is None for g in games)
+    return {
+        "since": f"{season} Week {start_week}",
+        "games": games,
+        "as_picked": {**_summarise(picked), "pending": pending},
+        "projected_winner": {**_summarise(flipped), "pending": pending},
+    }

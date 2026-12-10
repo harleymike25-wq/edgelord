@@ -51,6 +51,11 @@ VERSIONS: dict[str, tuple[str, str]] = {
         "blind-v8, with each team's current situation written before the "
         "factors are scored and a hypothetical game script after (2026-11-25).",
     ),
+    "1ce3b48fab": (
+        "blind-v10",
+        "blind-v9, with split picks (the points with the side the projection "
+        "expects to lose) capped at coin_flip (2026-12-10).",
+    ),
 }
 
 # Picks made before stamping began, named by week from VERIFIED.md. Coarse on
@@ -82,6 +87,7 @@ def recipe() -> dict:
             "best_bet_edge": shadow.BEST_BET_EDGE,
             "best_bet_baseline_edge": shadow.BEST_BET_BASELINE_EDGE,
             "lean_edge": shadow.LEAN_EDGE,
+            "split_tier_cap": shadow.SPLIT_TIER_CAP,
             "total_pick_edge": shadow.TOTAL_PICK_EDGE,
         },
         "market_priced": {

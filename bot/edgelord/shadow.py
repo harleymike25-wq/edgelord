@@ -83,6 +83,17 @@ BEST_BET_EDGE = 4.0
 BEST_BET_BASELINE_EDGE = 1.0
 LEAN_EDGE = 1.0
 
+# A split pick takes the points with the side the projection expects to lose:
+# our winner by less than the line. Still picked (every game gets a pick), but
+# never above this tier. Set at the owner's call on 2026-12-10: in the blind
+# era to then, split picks went 14-22 (-9.27u) and picks on the projected
+# winner 32-26-1 (+3.09u), and the split losses held at small and mid edges
+# alike. Before blind mode splits went 32-24-2, and taking the projected
+# winner on those 36 games replays 22-14 -- fitted to the same games, so the
+# flip is tracked (`track.split_test`) rather than made.
+SPLIT_TIER_CAP = "coin_flip"
+_TIER_RANK = {"coin_flip": 0, "lean": 1, "best_bet": 2}
+
 # The official pick is the total instead of the spread when the projected
 # total is at least this far from the market's AND further off its line than
 # the margin is off the spread. Added 2026-11-16 at the owner's call, to bring
@@ -496,6 +507,15 @@ def assemble(pack: dict, out: dict, baseline: dict | None,
         else:
             tier = "coin_flip"
 
+    # Split: the pick is the side the projection expects to lose.
+    split = None
+    if pick is not None and margin:
+        projected_winner = home if margin > 0 else away
+        if pick != projected_winner:
+            split = {"projected_winner": projected_winner, "uncapped_tier": tier}
+            if _TIER_RANK[tier] > _TIER_RANK[SPLIT_TIER_CAP]:
+                tier = SPLIT_TIER_CAP
+
     # The total, compared to its own line the same way.
     total_line = market.get("current_total")
     projected_total = out.get("projected_total")
@@ -535,6 +555,7 @@ def assemble(pack: dict, out: dict, baseline: dict | None,
         "baseline_margin": base,
         "baseline_edge": base_edge,
         "tier": tier,
+        "split": split,
     }
 
 
@@ -634,7 +655,8 @@ def to_prediction(pack: dict, out: dict, calc: dict) -> dict:
         "decision_table": rows,
         "conviction": official["tier"],
         "factor_points": {"raw": calc.get("raw_points"), "source": "model",
-                          **(calc.get("calibration") or {})},
+                          **(calc.get("calibration") or {}),
+                          "split": calc.get("split")},
         "_model": out.get("_model"),
         "_cost_usd": out.get("_cost_usd"),
     }
