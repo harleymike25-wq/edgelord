@@ -1185,3 +1185,17 @@ it would actually bet and its confidence. Only that honest side is graded,
 so the devil's advocacy does not bias `review-report`. `case_against` is
 stored in `reviews.reasoning`. Full suite 460 passing. Neither voice has been
 seen from a real model yet: no pick or review call made, $0.
+
+**First Sonnet 5.5 / blind-v11 pick: MIN at NE, Week 14 Thursday
+(2026-12-10).** `refresh` (free; lines: 26 moved of 31 upcoming), then
+`shadow --game 2026_14_MIN_NE --official` on the owner's yes to ~$0.14 for the
+pick and review together: pick spent **$0.068** (21,562 tokens in, 2,469 out;
+month to date $1.89). Pick #640 **MIN -4.5, lean**, confidence 60: MIN by 7.9,
+factors alone MIN by 6.4, Elo MIN by 7.4, edge 3.38; projected total 40. Not a
+split. Stamped `blind-v11+a483be8ac6 claude-sonnet-5-5 high`. Sonnet at high
+wrote about as many tokens as Opus at medium did (2,469 against a 2,114
+average). The writing came back in the new voice in places ("blitzes DeVito
+into submission") but mostly plain, and the hypothetical's 23-17 is a 6-point
+game against a 7.9 projection. Sol's review **failed before any spend**:
+OpenAI returned 429 `credit_balance_exhausted` (the API account has no
+credits), so nothing was stored or charged. Not yet synced to the site.
