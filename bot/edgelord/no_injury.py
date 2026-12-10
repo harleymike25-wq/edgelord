@@ -55,7 +55,8 @@ def _rows(conn, season: int):
         SELECT p.game_id, g.week, p.pick_side, p.line_at_pick, p.price_at_pick,
                p.factor_points, g.home_team, g.away_team, g.home_score, g.away_score
         FROM predictions p JOIN games g ON g.game_id = p.game_id
-        WHERE g.season = ? AND p.run_label = 'blind' AND p.superseded_by IS NULL
+        WHERE g.season = ? AND p.run_label = 'blind' AND (p.superseded_by IS NULL
+               OR p.superseded_by IN (SELECT id FROM predictions WHERE run_label = 'sol'))
           AND p.pick_type = 'spread' AND p.factor_points IS NOT NULL
           AND p.line_at_pick IS NOT NULL
         ORDER BY g.week, p.game_id

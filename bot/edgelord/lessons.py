@@ -158,7 +158,8 @@ def _rows(conn, season: int):
         JOIN games g ON g.game_id = p.game_id
         JOIN results r ON r.prediction_id = p.id
         LEFT JOIN features f ON f.id = p.features_id
-        WHERE g.season = ? AND p.run_label = 'blind' AND p.superseded_by IS NULL
+        WHERE g.season = ? AND p.run_label = 'blind' AND (p.superseded_by IS NULL
+               OR p.superseded_by IN (SELECT id FROM predictions WHERE run_label = 'sol'))
           AND p.pick_type = 'spread' AND p.factor_points IS NOT NULL
         ORDER BY g.week, p.game_id
         """,

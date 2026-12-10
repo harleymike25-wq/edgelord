@@ -176,7 +176,7 @@ def test_sync_carries_the_review_and_grades_sols_side(conn):
 
     _pick(conn, "g")
     row = review.pending(conn, season=2026, week=14, now=NOW)[0]
-    review.review_one(conn, row, post=_fake(_reply("BBB", confidence=70))[0])
+    review.review_one(conn, row, post=_fake(_reply("BBB", confidence=60))[0])
     doc = [d for d in sync._game_documents(conn, 2026, 14) if d["game_id"] == "g"][0]
     assert doc["review"]["agrees"] is False and doc["review"]["side"] == "BBB"
     assert doc["review"]["case_against"] == "the dark" and doc["review"]["result"] is None
@@ -186,3 +186,82 @@ def test_sync_carries_the_review_and_grades_sols_side(conn):
     track.grade(conn)
     doc = [d for d in sync._game_documents(conn, 2026, 14) if d["game_id"] == "g"][0]
     assert doc["result"]["pick_result"] == "loss" and doc["review"]["result"] == "win"
+
+
+class TestOverrule:
+    """Sol at 65+ against the pick: its side becomes the official pick."""
+
+    def _review(self, conn, side, confidence):
+        _pick(conn, "g", side="AAA", line=-3.0)          # AAA +3 at BBB
+        row = review.pending(conn, season=2026, week=14, now=NOW)[0]
+        return review.review_one(conn, row, post=_fake(_reply(side, confidence))[0])
+
+    def _standing(self, conn):
+        return conn.execute(
+            "SELECT * FROM predictions WHERE game_id='g' AND superseded_by IS NULL").fetchone()
+
+    def test_disagreeing_at_65_overrules(self, conn):
+        out = self._review(conn, "BBB", 65)
+        p = self._standing(conn)
+        assert out["overrule_id"] == p["id"] and p["run_label"] == "sol"
+        assert (p["pick_side"], p["line_at_pick"], p["conviction"]) == ("BBB", 3.0, "coin_flip")
+        assert p["headline"] == "Sol overrules Edgelord: BBB -3"
+        assert p["paragraph"].startswith("Sol overruled Edgelord. Edgelord's pick was AAA +3")
+        assert "Edgelord's case, overruled:\n\nthe write-up" in p["paragraph"]
+        assert p["confidence"] == 65 and p["predictor_version"].startswith("sol+")
+
+    def test_below_65_or_agreeing_leaves_the_pick(self, conn):
+        out = self._review(conn, "BBB", 64)
+        assert out["overrule_id"] is None and self._standing(conn)["pick_side"] == "AAA"
+
+    def test_agreeing_never_overrules(self, conn):
+        self._review(conn, "AAA", 95)
+        assert self._standing(conn)["run_label"] == "blind"
+
+    def test_an_overruled_pick_is_not_reviewed_again(self, conn):
+        self._review(conn, "BBB", 80)
+        assert review.pending(conn, season=2026, week=14, now=NOW) == []
+
+    def test_record_follows_sol_while_trials_keep_edgelord(self, conn):
+        self._review(conn, "BBB", 80)
+        conn.execute("UPDATE games SET home_score=31, away_score=10 WHERE game_id='g'")
+        track.grade(conn)                                 # BBB -3 wins, AAA +3 loses
+        assert track.record(conn, season=2026)["overall"]["record"] == "1-0"
+        test = review.overrule_test(conn, season=2026)
+        assert (test["sol"]["record"], test["edgelord"]["record"]) == ("1-0", "0-1")
+        # Edgelord's own pick still feeds the split trial (margin +2: BBB wins,
+        # AAA +3 is a split) and the reviewer's report.
+        assert track.split_test(conn)["as_picked"]["record"] == "0-1"
+        rep = review.report(conn, season=2026)
+        assert rep["bot_when_disagreed"]["record"] == "0-1"
+        assert rep["reviewer"]["record"] == "1-0"
+
+    def test_sync_shows_the_overrule(self, conn):
+        from edgelord import sync
+
+        self._review(conn, "BBB", 80)
+        doc = [d for d in sync._game_documents(conn, 2026, 14) if d["game_id"] == "g"][0]
+        assert doc["prediction"]["pick_side"] == "BBB"
+        assert doc["review"]["overruled"] is True and doc["review"]["agrees"] is False
+        assert doc["review"]["edgelord_side"] == "AAA"
+        conn.execute("UPDATE games SET home_score=31, away_score=10 WHERE game_id='g'")
+        track.grade(conn)
+        doc = [d for d in sync._game_documents(conn, 2026, 14) if d["game_id"] == "g"][0]
+        assert doc["review"]["result"] == "win"
+
+    def test_calibration_still_reads_edgelords_pick(self, conn):
+        from edgelord import calibration
+
+        _pick(conn, "g", side="AAA", line=-3.0)
+        conn.execute("""UPDATE predictions SET factor_points = '{"raw": {"team_strength": 2.0}}'
+                        WHERE game_id = 'g'""")
+        row = review.pending(conn, season=2026, week=14, now=NOW)[0]
+        review.review_one(conn, row, post=_fake(_reply("BBB", 80))[0])
+        conn.execute("UPDATE games SET home_score=31, away_score=10 WHERE game_id='g'")
+        rows = conn.execute(
+            "SELECT p.run_label FROM predictions p JOIN games g ON g.game_id = p.game_id "
+            "WHERE p.run_label = 'blind' AND (p.superseded_by IS NULL OR p.superseded_by IN "
+            "(SELECT id FROM predictions WHERE run_label = 'sol')) AND p.factor_points IS NOT NULL"
+        ).fetchall()
+        assert len(rows) == 1
+        assert calibration.current(conn)["n_games"] == 1

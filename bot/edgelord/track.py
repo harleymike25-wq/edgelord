@@ -165,7 +165,7 @@ COIN_FLIP_SHADOW_START_WEEK = 14
 # blind-v11 (split picks capped at coin_flip, so passing on coin flips also
 # passes on every split from then; v11 changes only the writing).
 COIN_FLIP_SHADOW_BASELINES = ("blind-v9+31b432a177", "blind-v10+1ce3b48fab",
-                              "blind-v11+a483be8ac6")
+                              "blind-v11+a483be8ac6", "blind-v12+c5eb569f09")
 
 
 def coin_flip_shadow(conn, *, week: int | None = None) -> dict:
@@ -179,7 +179,8 @@ def coin_flip_shadow(conn, *, week: int | None = None) -> dict:
         FROM predictions p JOIN games g ON g.game_id = p.game_id
         LEFT JOIN results r ON r.prediction_id = p.id
         WHERE g.season = ? AND g.week >= ? AND (? IS NULL OR g.week = ?)
-          AND p.run_label = 'blind' AND p.superseded_by IS NULL
+          AND p.run_label = 'blind' AND (p.superseded_by IS NULL
+               OR p.superseded_by IN (SELECT id FROM predictions WHERE run_label = 'sol'))
           AND ({versions})
         """,
         (COIN_FLIP_SHADOW_SEASON, COIN_FLIP_SHADOW_START_WEEK, week, week,
@@ -317,7 +318,9 @@ def split_test(conn, *, season: int = SPLIT_TEST_SEASON,
         FROM predictions p JOIN games g ON g.game_id = p.game_id
         LEFT JOIN results r ON r.prediction_id = p.id
         WHERE g.season = ? AND g.week >= ? AND p.run_label = 'blind'
-          AND p.superseded_by IS NULL AND p.pick_type = 'spread'
+          AND (p.superseded_by IS NULL
+               OR p.superseded_by IN (SELECT id FROM predictions WHERE run_label = 'sol'))
+          AND p.pick_type = 'spread'
           AND p.projected_margin IS NOT NULL AND p.projected_margin != 0
         ORDER BY g.week, p.id
         """,

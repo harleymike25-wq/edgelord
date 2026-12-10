@@ -185,22 +185,36 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
             }
         # Sol's review of the standing pick: the case against, then the side it
         # would honestly bet. Graded at the pick's own number once the pick is.
+        # A pick Sol overruled carries the review of Edgelord's pick beneath it.
         if r["prediction_id"] is not None:
+            reviewed_id, edgelord_side = r["prediction_id"], r["pick_side"]
+            overruled = r["run_label"] == "sol"
+            if overruled:
+                e = conn.execute(
+                    "SELECT id, pick_side FROM predictions WHERE superseded_by = ? "
+                    "ORDER BY id DESC LIMIT 1", (r["prediction_id"],),
+                ).fetchone()
+                if e:
+                    reviewed_id, edgelord_side = e["id"], e["pick_side"]
             rv = conn.execute(
                 "SELECT model, created_at, review_side, confidence, weakest_point, "
                 "reasoning FROM reviews WHERE prediction_id = ? ORDER BY id DESC LIMIT 1",
-                (r["prediction_id"],),
+                (reviewed_id,),
             ).fetchone()
             if rv:
-                agrees = rv["review_side"] == r["pick_side"]
+                agrees = rv["review_side"] == edgelord_side
                 result = None
                 if r["pick_result"] is not None:
-                    result = r["pick_result"] if agrees else _flipped(r["pick_result"])
+                    # The standing pick is graded; Sol's side is it, or its opposite.
+                    same = rv["review_side"] == r["pick_side"]
+                    result = r["pick_result"] if same else _flipped(r["pick_result"])
                 doc["review"] = {
                     "model": rv["model"],
                     "created_at": rv["created_at"],
                     "side": rv["review_side"],
                     "agrees": agrees,
+                    "overruled": overruled,
+                    "edgelord_side": edgelord_side,
                     "confidence": rv["confidence"],
                     "weakest_point": rv["weakest_point"],
                     "case_against": rv["reasoning"],

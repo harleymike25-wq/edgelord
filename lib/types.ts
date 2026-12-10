@@ -209,7 +209,12 @@ export interface Review {
   created_at: string;
   /** The side Sol would actually bet at the pick's number. */
   side: string;
+  /** Sol agreed with Edgelord's own pick. */
   agrees: boolean;
+  /** Sol's side replaced Edgelord's as the official pick. */
+  overruled?: boolean;
+  /** Edgelord's pick, whether or not it still stands. */
+  edgelord_side?: string;
   /** 50 (coin flip) to 100. */
   confidence: number | null;
   weakest_point: string | null;

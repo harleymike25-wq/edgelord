@@ -51,7 +51,9 @@ def samples(conn) -> list[dict]:
         """
         SELECT p.game_id, p.factor_points, g.home_score - g.away_score AS margin
         FROM predictions p JOIN games g ON g.game_id = p.game_id
-        WHERE p.run_label = 'blind' AND p.superseded_by IS NULL
+        -- Edgelord's own standing pick, including one Sol has overruled.
+        WHERE p.run_label = 'blind' AND (p.superseded_by IS NULL
+               OR p.superseded_by IN (SELECT id FROM predictions WHERE run_label = 'sol'))
           AND p.factor_points IS NOT NULL AND g.home_score IS NOT NULL
         ORDER BY g.gameday, p.game_id
         """

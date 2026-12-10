@@ -90,7 +90,7 @@ def pending(conn, *, season: int, week: int | None = None, game_id: str | None =
         SELECT {_PICK_COLUMNS}
         FROM predictions p JOIN games g ON g.game_id = p.game_id
         WHERE g.season = ? AND (? IS NULL OR g.week = ?) AND (? IS NULL OR g.game_id = ?)
-          AND p.superseded_by IS NULL AND p.run_label != 'backtest'
+          AND p.superseded_by IS NULL AND p.run_label NOT IN ('backtest', 'sol')
           AND p.pick_type IN ('spread', 'total') AND p.line_at_pick IS NOT NULL
           AND g.home_score IS NULL
           AND NOT EXISTS (SELECT 1 FROM reviews r
@@ -286,9 +286,108 @@ def review_one(conn, row, *, model: str | None = None, effort: str | None = None
          model, reply["side"], confidence, reply.get("weakest_point"),
          reply.get("case_against"), cost),
     )
+    agrees = reply["side"] == pick
+    overrule_id = None
+    if overrules(agrees, confidence):
+        overrule_id = overrule(conn, row, reply["side"], confidence,
+                               reply.get("case_against"), reply.get("weakest_point"), model)
     conn.commit()
-    return {**reply, "confidence": confidence, "agrees": reply["side"] == pick,
-            "cost_usd": cost}
+    return {**reply, "confidence": confidence, "agrees": agrees,
+            "overrule_id": overrule_id, "cost_usd": cost}
+
+
+# --- the overrule ------------------------------------------------------------------
+
+# Sol's confession replaces Edgelord's pick when Sol would bet the other side at
+# least this surely. Set at the owner's call on 2026-12-10, after one review:
+# a 55 is a shrug, a 65 is a conviction. Untested -- `overrule_test` grades
+# every overruled game both ways.
+OVERRULE_CONFIDENCE = 65
+# An overruled pick is never rated above this until Sol's record earns it.
+OVERRULE_TIER = "coin_flip"
+OVERRULE_RUN_LABEL = "sol"
+
+
+def overrules(agrees: bool, confidence) -> bool:
+    return (not agrees and isinstance(confidence, int)
+            and confidence >= OVERRULE_CONFIDENCE)
+
+
+def overrule(conn, row, side: str, confidence: int, case: str | None,
+             weakest: str | None, model: str) -> int:
+    """Make Sol's side the official pick. Edgelord's stays on record beneath it.
+
+    The new pick is Sol's side at the same number, rated OVERRULE_TIER. It
+    supersedes Edgelord's pick the way a rerun does, so the record, the site
+    and the post-mortems follow it, while calibration, the lessons and the
+    running trials keep reading Edgelord's own pick (see `track.split_test`).
+    """
+    from . import version
+
+    _, pick_text, other, other_text = sides(row)
+    assert side == other
+    line = float(row["line_at_pick"])
+    new_line = line if row["pick_type"] == "total" else -line
+    lead = (f"Sol overruled Edgelord. Edgelord's pick was {pick_text}; Sol would "
+            f"bet {other_text}, confidence {confidence}, and its call stands.")
+    parts = [lead]
+    if case:
+        parts.append(f"Sol's case: {case.strip()}")
+    if weakest:
+        parts.append(f"The weakest link: {weakest.strip()}")
+    parts.append(f"Edgelord's case, overruled:\n\n{row['paragraph']}")
+    cur = conn.execute(
+        """
+        INSERT INTO predictions (game_id, features_id, model, created_at, run_label,
+            pick_type, pick_side, line_at_pick, price_at_pick, confidence,
+            projected_margin, projected_total, headline, paragraph, key_factors,
+            decision_table, conviction, timing, predictor_version)
+        SELECT game_id, features_id, ?, ?, ?, pick_type, ?, ?, NULL, ?,
+               projected_margin, projected_total, ?, ?, key_factors,
+               decision_table, ?, timing, ?
+        FROM predictions WHERE id = ?
+        """,
+        (model, datetime.now().isoformat(timespec="seconds"), OVERRULE_RUN_LABEL,
+         side, new_line, confidence, f"Sol overrules Edgelord: {other_text}",
+         "\n\n".join(parts), OVERRULE_TIER,
+         f"sol+{version.fingerprint()} {model}", row["prediction_id"]),
+    )
+    new_id = cur.lastrowid
+    conn.execute("UPDATE predictions SET superseded_by = ? WHERE id = ?",
+                 (new_id, row["prediction_id"]))
+    return new_id
+
+
+def overrule_test(conn, *, season: int | None = None) -> dict:
+    """Every game Sol overruled: Sol's pick as made, against Edgelord's beneath it."""
+    rows = conn.execute(
+        """
+        SELECT g.week, g.away_team, g.home_team, s.pick_side AS sol_side,
+               e.pick_side AS edgelord_side, s.pick_type,
+               rs.pick_result AS sol_result, rs.profit_units AS sol_units,
+               re.pick_result AS edgelord_result, re.profit_units AS edgelord_units
+        FROM predictions s
+        JOIN predictions e ON e.superseded_by = s.id AND e.run_label != 'sol'
+        JOIN games g ON g.game_id = s.game_id
+        LEFT JOIN results rs ON rs.prediction_id = s.id
+        LEFT JOIN results re ON re.prediction_id = e.id
+        WHERE s.run_label = ? AND (? IS NULL OR g.season = ?)
+        ORDER BY g.week, s.id
+        """,
+        (OVERRULE_RUN_LABEL, season, season),
+    ).fetchall()
+    def block(prefix):
+        graded = [{"pick_type": r["pick_type"], "pick_result": r[f"{prefix}_result"],
+                   "profit_units": r[f"{prefix}_units"], "clv_points": None}
+                  for r in rows if r[f"{prefix}_result"] is not None]
+        return {**track._summarise(graded), "pending": len(rows) - len(graded)}
+    return {
+        "games": [{"week": r["week"], "game": f"{r['away_team']} @ {r['home_team']}",
+                   "sol": r["sol_side"], "edgelord": r["edgelord_side"],
+                   "sol_result": r["sol_result"]} for r in rows],
+        "sol": block("sol"),
+        "edgelord": block("edgelord"),
+    }
 
 
 # --- grading ---------------------------------------------------------------------
@@ -308,7 +407,8 @@ def report(conn, *, season: int | None = None, model: str | None = None) -> dict
         JOIN games g ON g.game_id = p.game_id
         LEFT JOIN results r ON r.prediction_id = p.id
         WHERE (? IS NULL OR g.season = ?) AND (? IS NULL OR rv.model = ?)
-          AND p.superseded_by IS NULL
+          AND (p.superseded_by IS NULL
+               OR p.superseded_by IN (SELECT id FROM predictions WHERE run_label = 'sol'))
         """,
         (season, season, model, model),
     ).fetchall()

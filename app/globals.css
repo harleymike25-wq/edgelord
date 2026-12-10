@@ -521,6 +521,7 @@ table.decision td.weight { text-transform: uppercase; font-size: .72rem; letter-
 .sol .verdict { font-weight: 600; }
 .sol .verdict.agree { color: var(--win); }
 .sol .verdict.disagree { color: #b79cff; }
+.sol .verdict.overrule { color: #d8c6ff; text-shadow: 0 0 10px rgba(139, 92, 246, .6); }
 .sol .res.win { color: var(--win); }
 .sol .res.loss { color: var(--loss); }
 .sol .res.push { color: var(--push); }

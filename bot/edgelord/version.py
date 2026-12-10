@@ -61,6 +61,11 @@ VERSIONS: dict[str, tuple[str, str]] = {
         "blind-v10, with the reader-facing writing in Edgelord's voice -- cocky, "
         "blunt, no hedging -- and the scoring rules unchanged (2026-12-10).",
     ),
+    "c5eb569f09": (
+        "blind-v12",
+        "blind-v11, with Sol able to overrule: at confidence 65+ against the pick, "
+        "Sol's side becomes the official pick, rated coin_flip (2026-12-10).",
+    ),
 }
 
 # Picks made before stamping began, named by week from VERIFIED.md. Coarse on
@@ -78,7 +83,7 @@ HISTORY_2026: tuple[tuple[int, int, str], ...] = (
 
 def recipe() -> dict:
     """Everything that decides a blind pick, apart from the model and the data."""
-    from . import calibration, early, shadow
+    from . import calibration, early, review, shadow
     from .models import elo, qb
 
     return {
@@ -106,6 +111,13 @@ def recipe() -> dict:
         },
         "baseline": {"elo": asdict(elo.DEFAULT), "qb": asdict(qb.DEFAULT)},
         "timing": {"keys": early.KEYS, "min_hours": early.MIN_HOURS},
+        # Sol can overrule a pick, so what it is told and when it wins are
+        # part of what decides one. The OpenAI model comes from settings.
+        "sol_overrule": {
+            "confidence": review.OVERRULE_CONFIDENCE,
+            "tier": review.OVERRULE_TIER,
+            "prompt": review.SYSTEM_PROMPT,
+        },
     }
 
 

@@ -1234,3 +1234,23 @@ empty `slot` and `model_reply` columns, which main no longer reads or writes.
 Main: full suite 461 passing, fingerprint still `a483be8ac6` (blind-v11),
 sync and record unchanged. The read-only replay `backtest_blind_v9.cjs` was
 finished and is on main (`36af8df`).
+
+**blind-v12: Sol can overrule (2026-12-10).** Owner's call: Sol should be able
+to change the pick, not only argue. When Sol would bet the other side at
+confidence **65 or more** (`review.OVERRULE_CONFIDENCE`), the review step
+stores Sol's side at the same number as a new official pick (`run_label`
+`sol`, tier `coin_flip`, price left to the -110 default, headline "Sol
+overrules Edgelord: ...", write-up leading with Sol's case and the weakest
+link, then Edgelord's case marked overruled) and supersedes Edgelord's pick
+with it. The record, the site and the report follow Sol's pick; post-mortems
+skip it. Calibration, the lessons, the no-injury replay, the coin-flip and
+split trials and `review-report` keep reading Edgelord's own pick, overruled
+or not, so an overrule does not drop a game from them. Sol's pick is never
+reviewed again; an Edgelord rerun supersedes it as usual. `edgelord sol-test`
+grades every overruled game both ways (Sol's pick, Edgelord's beneath it).
+The site's Sol panel reads "Sol · overruled" with the pick it replaced. Sol's
+prompt, the 65 bar and the tier are in the recipe: fingerprint `c5eb569f09`,
+named blind-v12, added to the coin-flip trial. 7 new tests; full suite 468
+passing; `tsc` clean; MIN at NE page still renders (Sol agreed at 55, no
+overrule). The overruled state of the page has been tested through the sync
+only, not seen rendered, as no game has been overruled. No model calls, $0.

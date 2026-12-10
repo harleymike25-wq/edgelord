@@ -581,11 +581,31 @@ def cmd_review(args) -> int:
                 continue
             total += out["cost_usd"]
             verdict = "agrees" if out["agrees"] else f"would take {out['side']}"
+            if out.get("overrule_id"):
+                verdict = f"OVERRULES -> {out['side']} (#{out['overrule_id']}, coin_flip)"
             print(f"{row['game_id']:<18} {pick_text:<12} {verdict} "
                   f"({out['confidence']})  weakest: {out['weakest_point']}")
             if args.verbose:
                 print(f"    {out['case_against']}")
         print(f"spent ${total:.4f}")
+    return 0
+
+
+def cmd_sol_test(args) -> int:
+    """Every game Sol overruled: Sol's pick as made against Edgelord's. Free."""
+    from . import review
+
+    db.init()
+    with db.session() as conn:
+        out = review.overrule_test(conn, season=args.season)
+    print(f"Sol overrules at confidence {review.OVERRULE_CONFIDENCE}+: "
+          f"{len(out['games'])} games")
+    for g in out["games"]:
+        print(f"  W{g['week']:<3}{g['game']:<12} Sol {g['sol']:<6} over Edgelord "
+              f"{g['edgelord']:<6} {g['sol_result'] or 'pending'}")
+    for key, label in (("sol", "Sol's picks"), ("edgelord", "Edgelord's, overruled")):
+        b = out[key]
+        print(f"  {label:<22} {b['record']:<8} units {b['units']:+.2f}  pending {b['pending']}")
     return 0
 
 
@@ -1110,6 +1130,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--season", type=int)
     s.add_argument("--model")
     s.set_defaults(func=cmd_review_report)
+
+    s = sub.add_parser("sol-test", help="Sol's overruled picks against Edgelord's originals")
+    s.add_argument("--season", type=int)
+    s.set_defaults(func=cmd_sol_test)
 
     s = sub.add_parser(
         "split-test", help="split picks as made against the projected winner, from 2026 Week 14",

@@ -366,6 +366,8 @@ LOSS_SQL = """
     WHERE r.pick_result = 'loss'
       AND p.superseded_by IS NULL
       AND p.run_label != 'backtest'
+      -- A pick Sol overruled argues against its own write-up; no narrative.
+      AND p.run_label != 'sol'
 """
 
 
