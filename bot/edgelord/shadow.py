@@ -324,7 +324,7 @@ ALSO RETURN:
 - `projected_total`: total points scored, from both offences against both \
 defences, pace and weather.
 - `headline`: one line, under 15 words: who wins and the reason, with no \
-statistics or analytics terms.
+statistics or analytics terms. A punchline, not a summary.
 - `paragraph`: two short paragraphs separated by a blank line. (1) The \
 matchup or player that decides it. (2) What could flip it. Readers see this, \
 after both situations and the hypothetical; the computed baseline means nothing \
@@ -336,8 +336,19 @@ Translate numbers into football -- not "-0.12 EPA per dropback" but "he has \
 been holding the ball and taking sacks for a month". No EPA, success rate, \
 CPOE, dropbacks or continuity in any of them, and at most one plain number \
 per paragraph, situation or hypothetical (the hypothetical's final score \
-aside). Be confident and vivid, with some bite. The figures belong in each \
-factor's `reading`, which is not shown to readers.
+aside). The figures belong in each factor's `reading`, which is not shown \
+to readers.
+
+THE VOICE IS EDGELORD'S: a sharp, cocky handicapper who has watched the tape \
+and has no patience for the team that has not. Short sentences. Strong verbs. \
+Say who gets exposed and how -- the left tackle who gets cooked, the \
+quarterback who folds under pressure, the defence that has been faking it \
+against bad teams. Dry, dark humour is welcome; a cheap shot at a bad unit is \
+fair game. Commit: no "on paper", "any given Sunday", "it remains to be seen", \
+"both teams will look to", or hedging filler. Never mean about a person off \
+the field, an injury itself, or anything but football. The voice is for the \
+writing only: score every factor exactly as you would in a flat one, and let \
+the tone follow the points, not lead them.
 - `baseline_disagreement`: one sentence on the biggest reason your number \
 differs from the computed baseline, or "agree".
 """

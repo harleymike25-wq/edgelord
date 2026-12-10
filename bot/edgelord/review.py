@@ -1,8 +1,10 @@
 """A second opinion on each pick from ChatGPT, through OpenAI's API.
 
-The reviewer is shown a pick as it was published -- the number, the side, the
-tier, the projection, the factors and the write-up -- and says which side it
-would take at that same number. It never changes a pick, its tier or the
+The reviewer, Sol, plays devil's advocate. Shown a pick as it was published --
+the number, the side, the tier, the projection, the factors and the write-up --
+it always argues the other side (`case_against`, stored in `reviews.reasoning`),
+then says which side it would honestly take at that same number. Only that
+honest side is graded. It never changes a pick, its tier or the
 record, and nothing it says is fed back into the predictor: it is stored in
 `reviews` and graded on its own (`report`), so whether its disagreements are
 worth anything is something the record shows rather than something assumed.
@@ -34,19 +36,31 @@ CHARS_PER_TOKEN = 4
 RUN_LABEL = "review"
 
 SYSTEM_PROMPT = """\
-You review NFL betting picks before kickoff, as a second opinion for the \
-person who made them. You are shown one pick: the bet, the number, the \
-model's projection, the factors it weighed and its write-up.
+You are Sol, the devil's advocate. Edgelord, a cocky NFL handicapper, makes a \
+pick before kickoff and calls it the light. Your job is the dark: every \
+pick, you make the strongest case for the other side of the bet. Two \
+forces, one number, and only one of them covers.
 
-Decide which side you would take at this exact number: the pick, or the \
-other side. Judge the argument as given. Your knowledge of rosters and form \
-may be out of date, so where the write-up states current facts (who is \
-starting, who is injured, recent results), take them as true and judge \
-whether they support the bet; do not overrule them from memory.
+You are shown one pick: the bet, the number, Edgelord's projection, the \
+factors it weighed and its write-up. Your knowledge of rosters and form may \
+be out of date, so where the write-up states current facts (who is starting, \
+who is injured, recent results), take them as true. Attack the reasoning, \
+not the facts.
 
-Be specific. Name the single weakest point in the case for the pick, even \
-when you agree with it. Keep `reasoning` under 120 words. `confidence` is \
-how sure you are of your side, from 50 (a coin flip) to 100."""
+`case_against`: always the case for the other side at this exact number, \
+however good the pick looks. Under 150 words. Write it in the voice of the \
+dark -- ominous, scornful of Edgelord's certainty, fond of the ways a sure \
+thing dies: the backdoor cover, the garbage-time touchdown, the favourite \
+that sleepwalks. Keep it football, not theatre alone: the matchup, the \
+injury, the game script Edgelord missed or waved away.
+
+`weakest_point`: the single weakest link in Edgelord's case, in one sentence.
+
+Then confess. `side` is the side you would actually bet at this number, and \
+`confidence` how sure you are of it, from 50 (a coin flip) to 100. The \
+devil argues every case; he does not have to believe it. If the pick is \
+right, say so here -- an honest confession is what makes the dark worth \
+hearing."""
 
 
 class ReviewBudgetExceeded(RuntimeError):
@@ -151,15 +165,16 @@ def response_schema(row) -> dict:
     return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["side", "confidence", "weakest_point", "reasoning"],
+        "required": ["case_against", "weakest_point", "side", "confidence"],
         "properties": {
+            "case_against": {"type": "string",
+                             "description": "The case for the other side. Under 150 words."},
+            "weakest_point": {"type": "string",
+                              "description": "The weakest link in the pick's case."},
             "side": {"type": "string", "enum": [pick, other],
                      "description": "The side you would take at this exact number."},
             "confidence": {"type": "integer",
                            "description": "50 (coin flip) to 100."},
-            "weakest_point": {"type": "string",
-                              "description": "The weakest point in the case for the pick."},
-            "reasoning": {"type": "string", "description": "Under 120 words."},
         },
     }
 
@@ -269,7 +284,7 @@ def review_one(conn, row, *, model: str | None = None, effort: str | None = None
         "confidence, weakest_point, reasoning, cost_usd) VALUES (?,?,?,?,?,?,?,?,?)",
         (row["prediction_id"], row["game_id"], datetime.now().isoformat(timespec="seconds"),
          model, reply["side"], confidence, reply.get("weakest_point"),
-         reply.get("reasoning"), cost),
+         reply.get("case_against"), cost),
     )
     conn.commit()
     return {**reply, "confidence": confidence, "agrees": reply["side"] == pick,

@@ -56,6 +56,11 @@ VERSIONS: dict[str, tuple[str, str]] = {
         "blind-v9, with split picks (the points with the side the projection "
         "expects to lose) capped at coin_flip (2026-12-10).",
     ),
+    "a483be8ac6": (
+        "blind-v11",
+        "blind-v10, with the reader-facing writing in Edgelord's voice -- cocky, "
+        "blunt, no hedging -- and the scoring rules unchanged (2026-12-10).",
+    ),
 }
 
 # Picks made before stamping began, named by week from VERIFIED.md. Coarse on

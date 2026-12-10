@@ -1167,3 +1167,21 @@ ceiling too. Spend is recorded even when a reply fails. Quote on pick #612
 16-game week. The request uses OpenAI's Responses API over httpx (no new
 dependency) and has only been tested against a faked reply: 11 new tests,
 full suite 460 passing. No OpenAI call has been made beyond the model list.
+
+**blind-v11: Edgelord's voice; Sol as devil's advocate (2026-12-10).** Owner's
+call: the write-ups were too flat, and the review should be Manichaean, with
+Sol playing the dark against Edgelord's light. Predictor: the reader-facing
+writing (situations, hypothetical, headline, paragraph) is now in Edgelord's
+voice -- a cocky handicapper, short sentences, who gets exposed and how, dry
+dark humour, no hedging stock phrases, nothing personal or off the field --
+and the headline is asked for as a punchline. The prompt says the voice is
+for the writing only and the factors are scored as before; the scoring rules,
+schema, tiers and split cap are unchanged. Fingerprint `a483be8ac6`, named
+blind-v11, superseding blind-v10 before it picked a game; added to the
+coin-flip trial's baselines. Review: Sol now always writes `case_against`
+(the case for the other side, under 150 words, in an ominous voice that
+mocks Edgelord's certainty), then the weakest point, then confesses the side
+it would actually bet and its confidence. Only that honest side is graded,
+so the devil's advocacy does not bias `review-report`. `case_against` is
+stored in `reviews.reasoning`. Full suite 460 passing. Neither voice has been
+seen from a real model yet: no pick or review call made, $0.

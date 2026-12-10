@@ -584,7 +584,7 @@ def cmd_review(args) -> int:
             print(f"{row['game_id']:<18} {pick_text:<12} {verdict} "
                   f"({out['confidence']})  weakest: {out['weakest_point']}")
             if args.verbose:
-                print(f"    {out['reasoning']}")
+                print(f"    {out['case_against']}")
         print(f"spent ${total:.4f}")
     return 0
 

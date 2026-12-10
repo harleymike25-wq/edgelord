@@ -43,8 +43,8 @@ def _pick(conn, name, *, side="AAA", line=-3.0, pick_type="spread", gametime="13
 
 
 def _reply(side, confidence=60, usage=(3000, 900)):
-    text = json.dumps({"side": side, "confidence": confidence,
-                       "weakest_point": "w", "reasoning": "r"})
+    text = json.dumps({"case_against": "the dark", "weakest_point": "w",
+                       "side": side, "confidence": confidence})
     return {"status": "completed",
             "output": [{"type": "reasoning", "summary": []},
                        {"type": "message", "content": [{"type": "output_text", "text": text}]}],
@@ -106,6 +106,11 @@ class TestWhatIsSent:
         fmt = body["text"]["format"]
         assert fmt["strict"] and fmt["schema"]["properties"]["side"]["enum"] == ["AAA", "BBB"]
         assert "temperature" not in body
+        assert list(fmt["schema"]["required"]) == [
+            "case_against", "weakest_point", "side", "confidence"]
+        assert "devil's advocate" in body["instructions"]
+        stored = conn.execute("SELECT reasoning FROM reviews").fetchone()["reasoning"]
+        assert stored == "the dark"
 
 
 class TestMoney:

@@ -161,10 +161,11 @@ def _summarise(rows: list) -> dict:
 
 COIN_FLIP_SHADOW_SEASON = 2026
 COIN_FLIP_SHADOW_START_WEEK = 14
-# The standing picks the trial reads: blind-v9, and blind-v10 from Week 14 on
-# (blind-v9 with split picks capped at coin_flip, so passing on coin flips
-# also passes on every split from then).
-COIN_FLIP_SHADOW_BASELINES = ("blind-v9+31b432a177", "blind-v10+1ce3b48fab")
+# The standing picks the trial reads: blind-v9, and from Week 14 blind-v10 and
+# blind-v11 (split picks capped at coin_flip, so passing on coin flips also
+# passes on every split from then; v11 changes only the writing).
+COIN_FLIP_SHADOW_BASELINES = ("blind-v9+31b432a177", "blind-v10+1ce3b48fab",
+                              "blind-v11+a483be8ac6")
 
 
 def coin_flip_shadow(conn, *, week: int | None = None) -> dict:
