@@ -21,10 +21,10 @@ export function WeekView({ payload, week: n }: { payload: SeasonPayload; week: n
 
       <WeekNav weeks={weeks} current={n} />
 
-      <h3 className="section">
-        Week {n} · {picks} of {games.length} picked · {best} best bet
-        {best === 1 ? "" : "s"}
-      </h3>
+      <div className="slate-heading">
+        <h2>Week {n}</h2>
+        <p>{picks} of {games.length} picked · {best} best bet{best === 1 ? "" : "s"}</p>
+      </div>
 
       {games.map((g) => (
         <GameCard key={g.game_id} game={g} />

@@ -48,9 +48,7 @@ export default async function Home() {
 function NoData() {
   return (
     <>
-      <div className="masthead">
-        <h1>Edgelord</h1>
-      </div>
+      <Masthead />
       <div className="empty">
         <p>No data loaded.</p>
         {lastLoadError && <p className="reason">{lastLoadError}</p>}

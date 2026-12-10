@@ -40,7 +40,7 @@ export default async function RatingsPage() {
   if (!season || !ratings) {
     return (
       <>
-        {season && <Masthead payload={season} />}
+        <Masthead payload={season ?? undefined} active="ratings" />
         <div className="empty">
           <p>No power ratings yet.</p>
           <p>
@@ -60,7 +60,7 @@ export default async function RatingsPage() {
 
   return (
     <>
-      <Masthead payload={season} />
+      <Masthead payload={season} active="ratings" />
 
       <h3 className="section">Power ratings — before Week {ratings.week}</h3>
 

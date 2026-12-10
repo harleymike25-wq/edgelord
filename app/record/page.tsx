@@ -18,9 +18,12 @@ export default async function RecordPage() {
   const payload = await loadSeason();
   if (!payload) {
     return (
-      <div className="empty">
-        <p>No data available.</p>
-      </div>
+      <>
+        <Masthead active="record" />
+        <div className="empty">
+          <p>No data available.</p>
+        </div>
+      </>
     );
   }
 
@@ -29,7 +32,7 @@ export default async function RecordPage() {
 
   return (
     <>
-      <Masthead payload={payload} />
+      <Masthead payload={payload} active="record" />
       <SyntheticBanner payload={payload} />
 
       <RecordRow tiers={record.by_conviction ?? {}} all={record.overall} />

@@ -2,32 +2,50 @@ import Link from "next/link";
 
 import type { SeasonPayload } from "@/lib/types";
 
-/** Neon wordmark on a black plate, with the tagline underneath. */
-export function Logo() {
+function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Edgelord — Beat the Edge, home">
-      <h1 className="logo-word">Edgelord</h1>
-      <p className="logo-tag">Beat the Edge</p>
+    <Link href="/" className="logo" aria-label="Edgelord, rebis — home">
+      <span className="logo-mark" aria-hidden="true"><span /></span>
+      <h1 className="logo-word">EDGELORD</h1>
+      <span className="logo-tag">rebis</span>
     </Link>
   );
 }
 
-export function Masthead({ payload }: { payload: SeasonPayload }) {
-  const when = new Date(payload.generated_at);
+const pages = [
+  { key: "picks", href: "/", label: "Picks" },
+  { key: "record", href: "/record", label: "Record" },
+  { key: "ratings", href: "/ratings", label: "Ratings" },
+] as const;
+
+export function Masthead({
+  payload,
+  active = "picks",
+}: {
+  payload?: SeasonPayload;
+  active?: (typeof pages)[number]["key"];
+}) {
   return (
     <>
-      <div className="masthead">
-        <Logo />
-        <nav className="masthead-nav">
-          <Link href="/">Picks</Link>
-          <Link href="/record">Record</Link>
-          <Link href="/ratings">Ratings</Link>
+      <header className="masthead">
+        <div className="brand-panel">
+          <div className="brand-arches" aria-hidden="true"><span /><span /><span /></div>
+          <Logo />
+        </div>
+        <nav className="masthead-nav" aria-label="Main navigation">
+          {pages.map(({ key, href, label }) => (
+            <Link key={key} href={href} aria-current={key === active ? "page" : undefined}>
+              {label}
+            </Link>
+          ))}
         </nav>
-      </div>
-      <p className="generated">
-        {payload.season} season · updated{" "}
-        {when.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
-      </p>
+      </header>
+      {payload && (
+        <p className="generated">
+          {payload.season} season · updated{" "}
+          {new Date(payload.generated_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
+        </p>
+      )}
     </>
   );
 }
@@ -59,11 +77,11 @@ export function WeekNav({
 }) {
   if (weeks.length < 2) return null;
   return (
-    <nav className="tabs">
+    <nav className="tabs" aria-label="Weeks">
       {/* `weeks` is newest-first; the newest links to home so it is never
           pinned to a number in history. */}
       {weeks.map((w, i) => (
-        <Link key={w} href={i === 0 ? "/" : `/week/${w}`} className={w === current ? "on" : ""}>
+        <Link key={w} href={i === 0 ? "/" : `/week/${w}`} aria-current={w === current ? "page" : undefined}>
           Wk {w}
         </Link>
       ))}
