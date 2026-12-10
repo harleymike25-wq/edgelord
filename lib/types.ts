@@ -133,6 +133,8 @@ export interface Game {
   factors?: Factors | null;
   /** Present only on losses: what went wrong and whether it was reasoning or variance. */
   post_mortem?: PostMortem | null;
+  /** Sol's devil's-advocate review of the standing pick. */
+  review?: Review | null;
   /** The pick's inputs changed after it was made and it has not been rerun. */
   recheck?: { checked_at: string; reasons: string[] } | null;
 }
@@ -195,6 +197,25 @@ export interface Miss {
     heaviest_wrong: DecisionRow | null;
     heaviest_right: DecisionRow | null;
   };
+}
+
+/**
+ * Sol (an OpenAI model) argues the other side of every pick, then names the
+ * side it would honestly bet. Only that side is graded; it never changes the
+ * pick.
+ */
+export interface Review {
+  model: string;
+  created_at: string;
+  /** The side Sol would actually bet at the pick's number. */
+  side: string;
+  agrees: boolean;
+  /** 50 (coin flip) to 100. */
+  confidence: number | null;
+  weakest_point: string | null;
+  case_against: string | null;
+  /** Sol's side graded at the pick's number, once the pick is graded. */
+  result: "win" | "loss" | "push" | null;
 }
 
 export interface PostMortem {

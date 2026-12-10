@@ -6,6 +6,7 @@ import { DecisionTable, FactorPanel } from "@/components/Factors";
 import { ConvictionTag, PickBadge, RecheckBanner, TimingTag } from "@/components/GameCard";
 import { HeadToHeadTable, MatchupTables } from "@/components/MatchupTable";
 import { PostMortemPanel } from "@/components/PostMortem";
+import { SolPanel } from "@/components/Sol";
 import {
   clv,
   edgeOn,
@@ -77,6 +78,8 @@ export default async function GamePage({
                 <p key={i}>{para.trim()}</p>
               ))}
             </div>
+
+            {game.review && <SolPanel review={game.review} />}
 
             {game.post_mortem && <PostMortemPanel pm={game.post_mortem} />}
 

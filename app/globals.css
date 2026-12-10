@@ -436,6 +436,26 @@ table.decision td.weight { text-transform: uppercase; font-size: .72rem; letter-
   letter-spacing: .05em; color: var(--dim); margin-bottom: .15rem;
 }
 
+/* ---- Sol, the devil's advocate ---- */
+.sol {
+  margin: 1.6rem 0 0; padding: .9rem 1.1rem;
+  background: #120f17; border: 1px solid #2e2638;
+  border-left: 3px solid #8b5cf6; border-radius: var(--radius);
+}
+.sol h3.section { margin: 0 0 .15rem; color: #b79cff; }
+.sol .sub { margin: 0 0 .8rem; color: var(--dim); font-size: .78rem; }
+.sol .case p {
+  font-size: .95rem; line-height: 1.75; margin: 0 0 .7rem;
+  color: #d9d2e6; font-style: italic; max-width: 68ch;
+}
+.sol .kv { row-gap: .35rem; }
+.sol .verdict { font-weight: 600; }
+.sol .verdict.agree { color: var(--win); }
+.sol .verdict.disagree { color: #b79cff; }
+.sol .res.win { color: var(--win); }
+.sol .res.loss { color: var(--loss); }
+.sol .res.push { color: var(--push); }
+
 .turnover-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 1.4rem;

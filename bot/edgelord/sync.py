@@ -183,6 +183,29 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
                 "edge": _pick_edge(r),
                 "timing": json.loads(r["timing"]) if r["timing"] else None,
             }
+        # Sol's review of the standing pick: the case against, then the side it
+        # would honestly bet. Graded at the pick's own number once the pick is.
+        if r["prediction_id"] is not None:
+            rv = conn.execute(
+                "SELECT model, created_at, review_side, confidence, weakest_point, "
+                "reasoning FROM reviews WHERE prediction_id = ? ORDER BY id DESC LIMIT 1",
+                (r["prediction_id"],),
+            ).fetchone()
+            if rv:
+                agrees = rv["review_side"] == r["pick_side"]
+                result = None
+                if r["pick_result"] is not None:
+                    result = r["pick_result"] if agrees else _flipped(r["pick_result"])
+                doc["review"] = {
+                    "model": rv["model"],
+                    "created_at": rv["created_at"],
+                    "side": rv["review_side"],
+                    "agrees": agrees,
+                    "confidence": rv["confidence"],
+                    "weakest_point": rv["weakest_point"],
+                    "case_against": rv["reasoning"],
+                    "result": result,
+                }
         # The pick's inputs changed after it was made and it has not been rerun.
         # Shown on the card so a stale pick never reads as a current one.
         # A game with no pick yet is flagged too ("no pick yet"), but there is
@@ -216,6 +239,11 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
             }
         docs.append(doc)
     return docs
+
+
+def _flipped(result: str) -> str:
+    """The other side's result at the same number."""
+    return {"win": "loss", "loss": "win"}.get(result, result)
 
 
 def _pick_edge(r: dict) -> float | None:

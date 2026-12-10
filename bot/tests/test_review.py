@@ -169,3 +169,20 @@ def test_report_grades_the_reviewer_at_the_pick_number(conn):
     assert out["bot_when_agreed"]["record"] == "1-0"
     assert out["bot_when_disagreed"]["record"] == "1-1"
     assert out["reviewer"]["record"] == "2-1"
+
+
+def test_sync_carries_the_review_and_grades_sols_side(conn):
+    from edgelord import sync
+
+    _pick(conn, "g")
+    row = review.pending(conn, season=2026, week=14, now=NOW)[0]
+    review.review_one(conn, row, post=_fake(_reply("BBB", confidence=70))[0])
+    doc = [d for d in sync._game_documents(conn, 2026, 14) if d["game_id"] == "g"][0]
+    assert doc["review"]["agrees"] is False and doc["review"]["side"] == "BBB"
+    assert doc["review"]["case_against"] == "the dark" and doc["review"]["result"] is None
+
+    # AAA +3 at BBB, BBB wins 31-10: the pick loses, Sol's side wins.
+    conn.execute("UPDATE games SET home_score=31, away_score=10 WHERE game_id='g'")
+    track.grade(conn)
+    doc = [d for d in sync._game_documents(conn, 2026, 14) if d["game_id"] == "g"][0]
+    assert doc["result"]["pick_result"] == "loss" and doc["review"]["result"] == "win"

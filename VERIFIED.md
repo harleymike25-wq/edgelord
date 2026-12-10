@@ -1211,3 +1211,12 @@ game and lose the bet") and argued football: quick throws to Henry and Douglas
 against a blitz missing Rodgers and Van Ginkel, field goals in a low total, a
 garbage-time touchdown. Stored in `reviews`; not shown on the site (sync does
 not read reviews).
+
+**Sol's review on the site (2026-12-10).** Owner's call. `sync` now attaches
+the latest review to each game document (`review`: side, agreement,
+confidence, weakest point, the case against, and Sol's side graded at the
+pick's number once the pick is graded). The game page shows it under
+Edgelord's write-up as "Sol · the case against", in italics, then the
+confession and the weakest link (`components/Sol.tsx`). 1 new test; full
+suite 461 passing; `tsc --noEmit` clean. Synced (208 game docs) and checked in
+the local preview on MIN at NE: panel renders, no console errors.
