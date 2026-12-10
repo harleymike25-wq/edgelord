@@ -688,13 +688,47 @@ def _line_at_pick(pack: dict, result: dict) -> tuple[float | None, int | None]:
     return None, None
 
 
+EARLY, GAMEDAY = "early", "gameday"
+
+
+def discard(conn, prediction_ids: list[int]) -> None:
+    """Delete picks outright, with their grades, reviews, flags and packs."""
+    if not prediction_ids:
+        return
+    marks = ",".join("?" * len(prediction_ids))
+    packs = [r[0] for r in conn.execute(
+        f"SELECT features_id FROM predictions WHERE id IN ({marks}) "
+        "AND features_id IS NOT NULL", prediction_ids)]
+    for table in ("results", "post_mortems", "recheck_flags"):
+        conn.execute(f"DELETE FROM {table} WHERE prediction_id IN ({marks})", prediction_ids)
+    conn.execute(f"DELETE FROM predictions WHERE id IN ({marks})", prediction_ids)
+    for fid in packs:
+        conn.execute(
+            "DELETE FROM features WHERE id = ? AND NOT EXISTS "
+            "(SELECT 1 FROM predictions WHERE features_id = ?)", (fid, fid))
+
+
 def store(conn, game_id: str, features_id: int | None, pack: dict, result: dict,
-          *, run_label: str, conviction: str | None = None) -> int:
+          *, run_label: str, conviction: str | None = None,
+          slot: str | None = None) -> int:
     """Persist a prediction. Supersedes any earlier live prediction for this game.
 
     `conviction` overrides the computed tier, for a predictor that sets its own
     by different rules (the blind predictor's needs the Elo to agree).
+
+    `slot` is 'early' or 'gameday'. A game keeps one pick in each: storing a
+    second pick in a slot deletes the one it replaces, so the database holds
+    two picks a game at most. The gameday call supersedes the early pick, which
+    stays on record and is graded as its own record. Without a slot (the old
+    predictor, backtests) nothing is deleted and picks chain as before.
     """
+    if slot == EARLY and conn.execute(
+        "SELECT 1 FROM predictions WHERE game_id = ? AND slot = ? "
+        "AND run_label != 'backtest'", (game_id, GAMEDAY),
+    ).fetchone():
+        raise ValueError(
+            f"{game_id}: the gameday call is already made; an early pick cannot "
+            "be redone behind it")
     line, price = _line_at_pick(pack, result)
 
     cur = conn.execute(
@@ -702,8 +736,8 @@ def store(conn, game_id: str, features_id: int | None, pack: dict, result: dict,
         "pick_type, pick_side, conviction, model_conviction, line_at_pick, "
         "price_at_pick, confidence, projected_margin, projected_total, headline, "
         "paragraph, key_factors, decision_table, factor_points, timing, "
-        "predictor_version) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "predictor_version, slot, model_reply) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             game_id,
             features_id,
@@ -726,16 +760,29 @@ def store(conn, game_id: str, features_id: int | None, pack: dict, result: dict,
             json.dumps(result["factor_points"]) if result.get("factor_points") else None,
             json.dumps(result["timing"]) if result.get("timing") else None,
             result.get("predictor_version"),
+            slot,
+            json.dumps(result["model_reply"]) if result.get("model_reply") else None,
         ),
     )
     new_id = cur.lastrowid
 
     # Keep the older call on record rather than overwriting it -- the trail of
     # what the bot thought and when it changed its mind is the interesting part.
-    if run_label != "backtest":
-        conn.execute(
-            "UPDATE predictions SET superseded_by = ? WHERE game_id = ? AND id != ? "
-            "AND superseded_by IS NULL AND run_label != 'backtest'",
-            (new_id, game_id, new_id),
-        )
+    if run_label == "backtest":
+        return new_id
+
+    # The pick this one replaces in its own slot, if any. Anything that pointed
+    # at it (the early pick behind a redone gameday call) is repointed first.
+    replaced = [] if not slot else [r[0] for r in conn.execute(
+        "SELECT id FROM predictions WHERE game_id = ? AND slot = ? AND id != ? "
+        "AND run_label != 'backtest'", (game_id, slot, new_id))]
+    stale = "superseded_by IS NULL"
+    if replaced:
+        stale += f" OR superseded_by IN ({','.join('?' * len(replaced))})"
+    conn.execute(
+        f"UPDATE predictions SET superseded_by = ? WHERE game_id = ? AND id != ? "
+        f"AND run_label != 'backtest' AND ({stale})",
+        (new_id, game_id, new_id, *replaced),
+    )
+    discard(conn, replaced)
     return new_id

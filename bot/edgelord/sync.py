@@ -70,7 +70,7 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
                p.pick_type, p.pick_side, p.conviction, p.line_at_pick,
                p.price_at_pick, p.confidence, p.projected_margin,
                p.projected_total, p.headline, p.paragraph, p.key_factors,
-               p.decision_table, p.timing,
+               p.decision_table, p.timing, p.slot,
                f.data_gaps, f.payload,
                r.pick_result, r.profit_units, r.clv_points,
                r.closing_line, r.closing_total,
@@ -182,7 +182,20 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
                 "data_gaps": json.loads(r["data_gaps"] or "[]"),
                 "edge": _pick_edge(r),
                 "timing": json.loads(r["timing"]) if r["timing"] else None,
+                "slot": r["slot"],
             }
+            # The early pick behind a gameday call, so the card can show both.
+            if r["slot"] == "gameday":
+                e = conn.execute(
+                    "SELECT p.pick_type, p.pick_side, p.line_at_pick, p.conviction, "
+                    "p.created_at, r.pick_result FROM predictions p "
+                    "LEFT JOIN results r ON r.prediction_id = p.id "
+                    "WHERE p.game_id = ? AND p.slot = 'early' "
+                    "AND p.run_label != 'backtest' ORDER BY p.id DESC LIMIT 1",
+                    (r["game_id"],),
+                ).fetchone()
+                if e:
+                    doc["early_pick"] = dict(e)
         # Sol's review of the standing pick: the case against, then the side it
         # would honestly bet. Graded at the pick's own number once the pick is.
         if r["prediction_id"] is not None:

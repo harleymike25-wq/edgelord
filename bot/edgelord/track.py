@@ -197,6 +197,34 @@ def coin_flip_shadow(conn, *, week: int | None = None) -> dict:
         },
     }
 
+
+def by_slot(conn, *, season: int | None = None) -> dict:
+    """The early picks and the gameday calls, each as its own record.
+
+    Covers games picked since the two slots began (2026 Week 11). The gameday
+    row is the official pick for those games: the gameday call, or the early
+    pick where none was made. The early row is what was picked early in the
+    week, whether or not a gameday call later replaced it. The gap between
+    the two is what the wait until gameday was worth.
+    """
+    base = (
+        "SELECT p.pick_type, p.pick_side, p.confidence, p.conviction, "
+        "r.pick_result, r.profit_units, r.clv_points "
+        "FROM results r JOIN predictions p ON p.id = r.prediction_id "
+        "JOIN games g ON g.game_id = r.game_id "
+        "WHERE p.run_label != 'backtest' AND p.slot IS NOT NULL"
+    )
+    params: tuple = ()
+    if season is not None:
+        base += " AND g.season = ?"
+        params = (season,)
+    early = conn.execute(base + " AND p.slot = 'early'", params).fetchall()
+    final = conn.execute(base + " AND p.superseded_by IS NULL", params).fetchall()
+    if not early and not final:
+        return {}
+    return {"early": _summarise(early), "gameday": _summarise(final)}
+
+
 def record(conn, *, season: int | None = None) -> dict:
     """Running performance, overall and sliced by market and confidence."""
     # Backtests are excluded for the same reason they never supersede a live
@@ -242,6 +270,7 @@ def record(conn, *, season: int | None = None) -> dict:
             "by_market": {},
             "by_confidence": {},
             "by_version": {},
+            "by_slot": {},
         }
 
     buckets = {"50-59": (50, 59), "60-64": (60, 64), "65-69": (65, 69), "70+": (70, 101)}
@@ -274,6 +303,7 @@ def record(conn, *, season: int | None = None) -> dict:
             if any(r["pick_type"] == m for r in rows)
         },
         "by_version": {k: _summarise(v) for k, v in by_version.items()},
+        "by_slot": by_slot(conn, season=season),
         # If the model's own confidence signal is meaningful, the high buckets
         # should outperform the low ones. Often they do not.
         "by_confidence": {

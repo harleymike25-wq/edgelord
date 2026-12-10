@@ -276,6 +276,12 @@ _ADDED_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("predictions", "timing", "TEXT"),
     # Which predictor made the pick (edgelord/version.py).
     ("predictions", "predictor_version", "TEXT"),
+    # 'early' (the pick made early in the week) or 'gameday' (the final call).
+    # A game keeps at most one of each; NULL on picks from before 2026 Week 11.
+    ("predictions", "slot", "TEXT"),
+    # The blind model's reply as it came back, so the gameday call can be
+    # worked out again against a fresh line without another model call.
+    ("predictions", "model_reply", "TEXT"),
 )
 
 

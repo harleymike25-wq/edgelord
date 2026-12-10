@@ -673,6 +673,27 @@ def to_prediction(pack: dict, out: dict, calc: dict) -> dict:
     }
 
 
+def reply_of(out: dict) -> dict:
+    """The model's reply without our bookkeeping keys, for storing."""
+    return {k: v for k, v in out.items() if not k.startswith("_")}
+
+
+def recall(pack: dict, reply: dict, baseline: dict | None,
+           factor_points: dict | None) -> tuple[dict, dict]:
+    """The same model reply, set against a fresh pack. No model call.
+
+    The blind model never saw the line, so a line that has moved does not
+    change what it said -- only what its number is worth against the new one.
+    This is the gameday call for a game where nothing the model reads has
+    changed: the stored factor points and the corrections they were made with,
+    against today's line and today's baseline. Returns (calc, prediction).
+    """
+    fp = factor_points or {}
+    calib = {"multipliers": fp.get("multipliers"), "n_games": fp.get("n_games", 0)}
+    calc = assemble(pack, reply, baseline, calib)
+    return calc, to_prediction(pack, reply, calc)
+
+
 def predict(pack: dict, conn, baseline: dict | None, *, model: str | None = None,
             effort: str | None = None, budget: float | None = None,
             run_label: str = "shadow") -> dict:
