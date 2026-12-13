@@ -1254,3 +1254,10 @@ named blind-v12, added to the coin-flip trial. 7 new tests; full suite 468
 passing; `tsc` clean; MIN at NE page still renders (Sol agreed at 55, no
 overrule). The overruled state of the page has been tested through the sync
 only, not seen rendered, as no game has been overruled. No model calls, $0.
+
+**Week 14 Sunday slate, first run under blind-v12 (2026-12-13).** 13 official
+picks (#641-#653, Sonnet 5.5 high, $0.89) and 13 Sol reviews (gpt-6.2-sol,
+$0.06; the CLI's pre-run estimate was $0.23). Sol agreed on 11 and leaned the
+other way on CHI@MIA and NYG@SEA, both at confidence 52 -- under the 65 bar,
+so no overrule fired and the overrule path is still unexercised live. Synced
+to Firestore (208 game docs). Monday's PIT@JAX not yet picked.
