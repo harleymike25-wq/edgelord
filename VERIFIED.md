@@ -1280,3 +1280,14 @@ picks stand and grade as unders. Fingerprint `a209310736`, named blind-v13,
 added to the coin-flip trial. 2 new tests (a 14.5-point gap stays a spread
 pick; the write-up leads with the spread); the total-rule tests now run with
 the flag on. Full suite 470 passing. No model calls, $0.
+
+**Week 14 Sunday graded (2026-12-14).** `refresh` took 2026 to 207 final
+scores; `grade` scored 14 picks. Week 14 went **6-8, -2.55 units** (spreads
+6-6, totals 0-2). Both blind-v12 totals lost badly: NO/CAR under 45.5 (87
+scored) and BUF/GB under 51.5 (77), the last total picks before blind-v13
+turned them off. Season **101-99-5, -7.18 units, ROI -0.036, avg CLV -0.01**;
+spreads 98-95-5 (-5.91), totals 3-4 (-1.27). Miss arithmetic computed with
+`--no-model` ($0) for all 24 losses without it: Week 6 (2), Week 12 (9),
+Week 13 (5), Week 14 (8). Narratives for those 24 not yet written; the
+model pass is quoted at about $1.10. Synced (208 game docs + record).
+Monday's PIT@JAX not picked.
