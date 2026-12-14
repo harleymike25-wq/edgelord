@@ -1261,3 +1261,22 @@ $0.06; the CLI's pre-run estimate was $0.23). Sol agreed on 11 and leaned the
 other way on CHI@MIA and NYG@SEA, both at confidence 52 -- under the 65 bar,
 so no overrule fired and the overrule path is still unexercised live. Synced
 to Firestore (208 game docs). Monday's PIT@JAX not yet picked.
+
+**blind-v13: total picks off (2026-12-14).** Owner's call: the over/under
+picks have been bad. Every total the blind predictor took over the spread was
+an under: TEN/DAL u55.5 (81 scored), CHI/DET u56.5 (74) lost, DET/ATL u54.5
+(32) won, so 1-2 graded, with NO/CAR u45.5 and BUF/GB u51.5 from Week 14
+pending. The spread picks they replaced would also have gone 1-2, so the swap
+has not cost anything yet; the projection under it is what fails. Across 99
+graded blind games the projected total ran 1.4 points under the market while
+games finished 0.95 over; it missed by more than the market (RMSE 14.24
+against 13.59); where it sat 7+ points off the line it had the side right 1 of
+5. The line-anchored predictor before it (Weeks 1-6, 2-0 on its two totals)
+was no better at totals (RMSE 13.87 against 13.58, side right 46 of 102); it
+just never strayed more than 3.5 points from the line. `shadow.TOTAL_PICKS =
+False`: the official pick is always the spread; `total_side`/`total_edge` and
+the stored `projected_total` are unchanged. The two pending Week 14 total
+picks stand and grade as unders. Fingerprint `a209310736`, named blind-v13,
+added to the coin-flip trial. 2 new tests (a 14.5-point gap stays a spread
+pick; the write-up leads with the spread); the total-rule tests now run with
+the flag on. Full suite 470 passing. No model calls, $0.

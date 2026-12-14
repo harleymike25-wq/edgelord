@@ -114,7 +114,32 @@ def _out(total=44.0, **points):
             "paragraph": "p", "baseline_disagreement": "agree"}
 
 
+class TestTotalPicksOff:
+    """blind-v13: a total never replaces the spread, however far off it is."""
+
+    def test_a_big_total_gap_stays_a_spread_pick(self):
+        calc = shadow.assemble(_pack(3.0), _out(total=30.0, pass_game=4.0), None)
+        assert calc["pick"]["type"] == "spread" and calc["pick"]["side"] == HOME
+        # The total is still measured, so it can be tracked.
+        assert calc["total_side"] == "under" and calc["total_edge"] == 14.5
+
+    def test_the_write_up_leads_with_the_spread(self):
+        pack = _pack(3.0)
+        out = _out(total=36.5, pass_game=5.0)
+        pred = shadow.to_prediction(pack, out, shadow.assemble(pack, out, None))
+        assert pred["pick_type"] == "spread"
+        assert not pred["paragraph"].startswith("Our total")
+
+
+@pytest.fixture()
+def totals_on(monkeypatch):
+    monkeypatch.setattr(shadow, "TOTAL_PICKS", True)
+
+
+@pytest.mark.usefixtures("totals_on")
 class TestTotalPick:
+    """The rule as it ran through blind-v12, kept working for when it returns."""
+
     def test_a_small_total_gap_stays_a_spread_pick(self):
         calc = shadow.assemble(_pack(3.0), _out(total=40.0, pass_game=5.0), None)
         assert calc["pick"]["type"] == "spread"
@@ -189,6 +214,7 @@ def _stored(conn, game_id, timing, clv):
 
 
 class TestStoredAndGraded:
+    @pytest.mark.usefixtures("totals_on")
     def test_a_total_pick_is_stored_with_its_line_and_timing(self, conn):
         pack = _pack(3.0)
         conn.execute(

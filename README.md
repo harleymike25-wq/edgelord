@@ -256,9 +256,12 @@ method cannot drift by accident.
 
 ## Totals and timing
 
-The official pick is the over/under instead of the spread when the projected
-total is 7+ points from the market's and further off its line than the margin
-is off the spread, about once a week. A total pick is always a lean.
+The official pick is always the spread (blind-v13, 2026-12-14). Through
+blind-v12 it became the over/under when the projected total was 7+ points from
+the market's and further off its line than the margin was off the spread;
+those picks were all unders and went 1-2 before it was turned off
+(`TOTAL_PICKS` in bot/edgelord/shadow.py). The projected total is still
+computed and stored on every pick.
 
 Each spread pick made 36+ hours before kickoff also gets a timing call from
 key numbers: bet early when you hold the good side of 3 or 7 by a half point,

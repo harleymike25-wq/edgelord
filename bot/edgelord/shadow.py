@@ -107,6 +107,19 @@ _TIER_RANK = {"coin_flip": 0, "lean": 1, "best_bet": 2}
 # never best bets: there is no computed baseline for a total to agree with.
 TOTAL_PICK_EDGE = 7.0
 
+# Whether a total may replace the spread as the official pick at all. Turned
+# off 2026-12-14 at the owner's call (blind-v13). Every total the blind
+# predictor picked was an under, 1-2 graded with two pending, and the
+# projection under it never earned the call: on 99 graded blind games it ran
+# 1.4 points under the market while games finished 0.95 over, missed by more
+# than the market did (RMSE 14.24 against 13.59), and of the 5 games where it
+# sat 7+ points off the line it had the side right once. The line-anchored
+# predictor before it was no better at totals (RMSE 13.87 against 13.58, side
+# right 46 of 102); it just rarely strayed from the line. The projected total
+# is still computed and stored on every pick, so turn this back on only once
+# those projections beat the market on a real sample.
+TOTAL_PICKS = False
+
 # How much of the factors' disagreement with the line counts when it comes from
 # what the market already prices: overall team strength and home field. The
 # rest of the factors (quarterback, availability, matchups, rest, form,
@@ -540,7 +553,7 @@ def assemble(pack: dict, out: dict, baseline: dict | None,
     # What is published. The spread fields below stay the spread's whatever is
     # chosen, so the corrections and the replays keep reading the same thing.
     official = {"type": "spread", "side": pick, "edge": edge, "tier": tier}
-    if (total_edge is not None and total_edge >= TOTAL_PICK_EDGE
+    if (TOTAL_PICKS and total_edge is not None and total_edge >= TOTAL_PICK_EDGE
             and total_edge > (edge or 0.0)):
         official = {"type": "total", "side": total_side, "edge": total_edge,
                     "tier": "lean"}

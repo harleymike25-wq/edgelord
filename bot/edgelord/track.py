@@ -165,7 +165,8 @@ COIN_FLIP_SHADOW_START_WEEK = 14
 # blind-v11 (split picks capped at coin_flip, so passing on coin flips also
 # passes on every split from then; v11 changes only the writing).
 COIN_FLIP_SHADOW_BASELINES = ("blind-v9+31b432a177", "blind-v10+1ce3b48fab",
-                              "blind-v11+a483be8ac6", "blind-v12+c5eb569f09")
+                              "blind-v11+a483be8ac6", "blind-v12+c5eb569f09",
+                              "blind-v13+a209310736")
 
 
 def coin_flip_shadow(conn, *, week: int | None = None) -> dict:

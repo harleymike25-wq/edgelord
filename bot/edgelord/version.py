@@ -66,6 +66,11 @@ VERSIONS: dict[str, tuple[str, str]] = {
         "blind-v11, with Sol able to overrule: at confidence 65+ against the pick, "
         "Sol's side becomes the official pick, rated coin_flip (2026-12-10).",
     ),
+    "a209310736": (
+        "blind-v13",
+        "blind-v12, with total picks off: the official pick is always the spread; "
+        "the projected total is still computed and stored (2026-12-14).",
+    ),
 }
 
 # Picks made before stamping began, named by week from VERIFIED.md. Coarse on
@@ -99,6 +104,7 @@ def recipe() -> dict:
             "lean_edge": shadow.LEAN_EDGE,
             "split_tier_cap": shadow.SPLIT_TIER_CAP,
             "total_pick_edge": shadow.TOTAL_PICK_EDGE,
+            "total_picks": shadow.TOTAL_PICKS,
         },
         "market_priced": {
             "factors": shadow.MARKET_PRICED,
