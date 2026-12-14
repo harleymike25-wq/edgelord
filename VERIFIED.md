@@ -1291,3 +1291,11 @@ spreads 98-95-5 (-5.91), totals 3-4 (-1.27). Miss arithmetic computed with
 Week 13 (5), Week 14 (8). Narratives for those 24 not yet written; the
 model pass is quoted at about $1.10. Synced (208 game docs + record).
 Monday's PIT@JAX not picked.
+
+**Post-mortems for Weeks 6, 12, 13 and 14 (2026-12-14).** Owner approved
+$1.10. 24 live `postmortem` calls on Opus 5.5, all succeeded, **$0.72**. Every
+graded 2026 loss now carries a narrative. Verdicts: Week 12 5 thesis wrong,
+4 variance; Week 13 2 wrong, 3 variance; Week 14 3 wrong, 5 variance; the two
+Week 6 stragglers 1 and 1. All three totals in these weeks (CHI/DET wk12,
+NO/CAR and BUF/GB wk14) came back thesis wrong: an under built on one thin
+concern while both offences' efficiency pointed to points. Synced.
