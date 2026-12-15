@@ -1299,3 +1299,10 @@ graded 2026 loss now carries a narrative. Verdicts: Week 12 5 thesis wrong,
 Week 6 stragglers 1 and 1. All three totals in these weeks (CHI/DET wk12,
 NO/CAR and BUF/GB wk14) came back thesis wrong: an under built on one thin
 concern while both offences' efficiency pointed to points. Synced.
+
+**Monday PIT@JAX, first blind-v13 pick (2026-12-14).** Owner approved $0.08.
+Official pick #654: **JAX -5.5, coin_flip**, projected JAX by 7.1 (edge
+1.56), projected total 38.5 against 37.5 -- stored, not picked, as blind-v13
+intends. Sonnet 5.5 high, $0.068. Sol (gpt-6.2-sol) agrees at 53, weakest
+point: laying 5.5 on Rudolph's struggles while JAX's own passing game is
+missing Washington and turnover-prone; $0.0047. Total $0.073. Synced.
