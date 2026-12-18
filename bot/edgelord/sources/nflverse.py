@@ -82,14 +82,24 @@ def _load(
     # nflverse has published the same column as "UTC" one season and
     # "Etc/UTC" the next, and concat cannot reconcile the two. Same instant,
     # so normalise every tz-aware column to UTC before joining seasons.
-    frames = [_utc(f) for f in frames]
+    # FTN's 2026 file has also shipped `date_pulled` with no zone at all while
+    # earlier seasons carry UTC; a column zoned in any season is read as UTC
+    # where another season left it bare.
+    zoned = {name for f in frames for name, dtype in f.schema.items()
+             if isinstance(dtype, pl.Datetime) and dtype.time_zone is not None}
+    frames = [_utc(f, zoned) for f in frames]
     return pl.concat(frames, how="diagonal_relaxed")
 
 
-def _utc(frame: pl.DataFrame) -> pl.DataFrame:
-    fix = [pl.col(name).dt.convert_time_zone("UTC")
-           for name, dtype in frame.schema.items()
-           if isinstance(dtype, pl.Datetime) and dtype.time_zone not in (None, "UTC")]
+def _utc(frame: pl.DataFrame, zoned: set[str] = frozenset()) -> pl.DataFrame:
+    fix = []
+    for name, dtype in frame.schema.items():
+        if not isinstance(dtype, pl.Datetime):
+            continue
+        if dtype.time_zone is None and name in zoned:
+            fix.append(pl.col(name).dt.replace_time_zone("UTC"))
+        elif dtype.time_zone not in (None, "UTC"):
+            fix.append(pl.col(name).dt.convert_time_zone("UTC"))
     return frame.with_columns(fix) if fix else frame
 
 

@@ -1306,3 +1306,16 @@ Official pick #654: **JAX -5.5, coin_flip**, projected JAX by 7.1 (edge
 intends. Sonnet 5.5 high, $0.068. Sol (gpt-6.2-sol) agrees at 53, weakest
 point: laying 5.5 on Rudolph's struggles while JAX's own passing game is
 missing Washington and turnover-prone; $0.0047. Total $0.073. Synced.
+
+**Week 15 Thursday SF@LAC, shadow only (2026-12-17).** Monday's JAX -5.5
+won 27-9 (blind-v13 1-0; season 102-99-5, -6.27 units). The Thursday game was
+caught at kickoff, so at the owner's call it ran as a shadow pick, off the
+record and the site. The first try crashed before any model call: FTN's 2026
+file now ships `date_pulled` with no time zone while 2024-25 carry UTC, and
+the season join refused it. `nflverse._load` now reads a bare column as UTC
+when another season zones it. Shadow s#1: **SF -9.5, lean**, SF by 13.5,
+edge 3.99, stored 01:17 UTC, two minutes after kickoff. Sonnet 5.5 high,
+$0.066. No Sol review (Sol reviews official picks only). The quarterback
+factor read 0 points from season averages (Purdy +0.32, Herbert -0.13 EPA
+per dropback); Herbert's Weeks 11-14 were +0.135 on 87 dropbacks against
+-0.234 through Week 8. Full suite 470 passing.
