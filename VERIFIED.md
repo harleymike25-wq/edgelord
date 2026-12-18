@@ -1319,3 +1319,19 @@ $0.066. No Sol review (Sol reviews official picks only). The quarterback
 factor read 0 points from season averages (Purdy +0.32, Herbert -0.13 EPA
 per dropback); Herbert's Weeks 11-14 were +0.135 on 87 dropbacks against
 -0.234 through Week 8. Full suite 470 passing.
+
+**Recent quarterback form checked, not adopted (2026-12-17).** Owner's
+question after SF@LAC: Herbert has been better (Weeks 11-14 +0.135 EPA per
+dropback against -0.234 through Week 8), and the pick read season averages.
+`bot/scripts/qb_recent_form_check.py`, free, read-only: for every 2017-2026
+regular-season game where both starters had 150+ dropbacks that season and
+60+ over their last 4 games (1,137 games), each starter's last-4-games EPA
+per dropback minus his season-to-date figure, home minus away, against the
+result against the line. Slope **-4.93 points per EPA/dropback (se 2.75)**,
+negative in all three eras (2017-20 -7.0, 2021-23 -1.3, 2024-26 -5.9).
+Backing the quarterback in better recent form went 237-261 at a 0.1 gap,
+71-73 at 0.2, 13-21 at 0.3. The market already moves on recent form, if
+anything too far. On the 61 graded blind spread picks it could score, the
+gap does not explain where the predictor's margin missed (+2.2, se 12.2).
+Agrees with the QB model's own tuning, which found no gain from weighting
+recent games. No recipe change; blind-v13 stands. $0.
