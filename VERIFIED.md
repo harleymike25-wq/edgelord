@@ -1335,3 +1335,12 @@ anything too far. On the 61 graded blind spread picks it could score, the
 gap does not explain where the predictor's margin missed (+2.2, se 12.2).
 Agrees with the QB model's own tuning, which found no gain from weighting
 recent games. No recipe change; blind-v13 stands. $0.
+
+**Week 15 slate, blind-v13 (2026-12-19).** Owner approved ~$1.10 for all 15
+remaining games. `refresh` and `snapshot-lines` first (free; no lines moved).
+Thursday's shadow SF -9.5 lost (LAC won 31-21), off the record. 15 official
+picks (#655-#669, Sonnet 5.5 high, **$1.066**): 9 lean, 6 coin_flip. Sol
+(gpt-6.2-sol) reviewed all 15, **$0.072** (CLI estimate $0.26): agreed on 10,
+leaned the other way on SEA@PHI (53), CIN@CAR (51), MIA@GB (52), NYJ@ARI
+(51) and NE@KC (52), all under the 65 bar, so no overrule. Total **$1.14**.
+Report written, synced (224 game docs + record).
