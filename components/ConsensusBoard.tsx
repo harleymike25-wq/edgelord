@@ -2,11 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { aiVsStats, duelRecord, type SolReview } from "@/lib/solComparison";
 import type { Consensus, ConsensusMarket, Decision, ForecastName, Game } from "@/lib/types";
 
-const models: ForecastName[] = ["Edgelord", "Ridge", "Efficiency", "Blend"];
+const models = ["Edgelord", "Sol", "Ridge", "Efficiency", "Blend"] as const;
+const roles = {
+  Edgelord: "AI analyst", Sol: "AI challenger", Ridge: "Score model",
+  Efficiency: "Advanced stats", Blend: "Market blend",
+};
 const markets = { spread: "Spread", winner: "Winner", totals: "Total" } as const;
-const groups = ["All", "Unanimous", "Split", "2–2", "Edgelord alone", "On line", "Incomplete"] as const;
+const groups = ["All", "Unanimous", "Split", "2–2", "Against all stats", "On line", "Incomplete"] as const;
+const duel = "AI vs Statistics";
+type BoardFilter = Filter | typeof duel;
 type Filter = typeof groups[number];
 
 function matches(d: Decision, filter: Filter) {
@@ -14,13 +21,27 @@ function matches(d: Decision, filter: Filter) {
     const votes = Object.values(d.votes);
     return votes.filter(v => v === 1).length === 2 && votes.filter(v => v === -1).length === 2;
   }
-  if (filter === "Edgelord alone") {
+  if (filter === "Against all stats") {
     const live = d.votes.Edgelord;
-    return !!live && models.slice(1).every(name => d.votes[name] === -live);
+    return !!live && d.votes.Ridge === -live && d.votes.Efficiency === -live && d.votes.Blend === -live;
   }
   return filter === "All" || filter === d.group;
 }
-type Row = { id: string; home: string; away: string; week: number; panel: Consensus; final: Game["final"] };
+type Row = { id: string; home: string; away: string; week: number; panel: Consensus; final: Game["final"]; sol: SolReview | null };
+
+function SolCell({ row, market }: { row: Row; market: ConsensusMarket }) {
+  const sol = row.sol;
+  const reviewed = sol?.market === market ? sol : null;
+  const status = reviewed ? reviewed.overruled ? "Overruled" : reviewed.agrees ? "Agrees" : "Disagrees"
+    : market === "winner" ? "No winner call" : sol ? "Other market" : "No review";
+  return <div className="vote-cell sol-cell" data-side={reviewed?.sameLine ? reviewed.side : undefined}>
+    <span className="vote-mobile">Sol · {roles.Sol}</span>
+    <strong>{reviewed ? sideName(row, market, reviewed.side) : "—"}</strong>
+    <small>{reviewed && !reviewed.sameLine ? "Other line" : status}
+      {reviewed?.confidence != null && <span title="Sol’s confidence score"> · {reviewed.confidence}</span>}
+    </small>
+  </div>;
+}
 
 function sideName(row: Row, market: ConsensusMarket, vote: number) {
   if (!vote) return market === "winner" ? "Even" : "On line";
@@ -59,9 +80,10 @@ function ComparisonRow({ row, market }: { row: Row; market: ConsensusMarket }) {
       {row.final && <small>Final {row.final.away}–{row.final.home}</small>}
     </div>
     {models.map(name => {
+      if (name === "Sol") return <SolCell key={name} row={row} market={market} />;
       const v = d.votes[name];
       return <div key={name} className="vote-cell" data-side={v}>
-        <span className="vote-mobile">{name}</span>
+        <span className="vote-mobile">{name} · {roles[name]}</span>
         <strong>{v == null ? "—" : sideName(row, market, v)}</strong>
         <small>{placement(row, market, name)}</small>
       </div>;
@@ -93,14 +115,16 @@ function Results({ rows, market }: { rows: Row[]; market: ConsensusMarket }) {
   </>;
 }
 
-export function ConsensusBoard({ rows, initialWeek }: { rows: Row[]; initialWeek: number }) {
+export function ConsensusBoard({ rows, initialWeek, showDuel }: { rows: Row[]; initialWeek: number; showDuel: boolean }) {
   const weeks = [...new Set(rows.map(r => r.week))].sort((a, b) => b - a);
   const [week, setWeek] = useState(weeks.includes(initialWeek) ? initialWeek : weeks[0]);
   const [market, setMarket] = useState<ConsensusMarket>("spread");
-  const [filter, setFilter] = useState<Filter>("All");
+  const [filter, setFilter] = useState<BoardFilter>(showDuel ? duel : "All");
   const [widest, setWidest] = useState(false);
   const slate = rows.filter(r => r.week === week);
-  const visible = slate.filter(r => matches(r.panel[market], filter));
+  const duels = slate.filter(r => aiVsStats(r.panel, r.sol, market));
+  const record = duelRecord(rows, market);
+  const visible = filter === duel ? duels : slate.filter(r => matches(r.panel[market], filter));
   if (widest) visible.sort((a, b) => b.panel[market].span - a.panel[market].span);
   return <section className="consensus">
     <div className="slate-heading">
@@ -115,21 +139,30 @@ export function ConsensusBoard({ rows, initialWeek }: { rows: Row[]; initialWeek
     </div>
     <p className="note">{market === "spread" ? "Each cell shows the projected cover side above the predicted winner and margin." :
       market === "winner" ? "Each cell shows the predicted winner and margin, independent of the spread." :
-      "Each cell shows over or under and the projected combined score."} Two of Edgelord, Ridge and Efficiency decide the call. Blend shares Ridge’s input and has no extra vote.</p>
+      "Each cell shows over or under and the projected combined score."} Sol reviews the original pick. Its number is a confidence score. The four score forecasts determine the split.</p>
     <div className="filters" role="group" aria-label="Agreement">
+      {market !== "winner" && <button className="duel-filter" aria-pressed={filter === duel} onClick={() => setFilter(filter === duel ? "All" : duel)}>
+        {duel} · {duels.length}
+      </button>}
       {groups.map(g => <button key={g} aria-pressed={filter === g} onClick={() => setFilter(g)}>
         {g} · {slate.filter(r => matches(r.panel[market], g)).length}
       </button>)}
       <button className="range-sort" aria-pressed={widest} onClick={() => setWidest(!widest)}>Widest range first</button>
     </div>
-    <p className="note">The 2–2 and Edgelord alone filters show subsets of split games.</p>
-    <div className="vote-head"><span>Matchup</span>{models.map(n => <span key={n}>{n}</span>)}<span>Consensus</span></div>
+    {market !== "winner" ? <div className="duel-summary">
+      <div><strong>AI vs Statistics</strong><p>Edgelord and Sol agree. All three statistical models take the other side at the same line.</p></div>
+      <div aria-live="polite"><strong>Season wins · AI {record.ai} · Stats {record.stats}</strong>
+        <p>{record.pending} pending · {record.pushes} pushes</p></div>
+    </div> : <p className="note">Sol reviews spreads and totals only. There’s no straight-up winner review to compare.</p>}
+    <div className="vote-head"><span>Matchup</span>{models.map(n => <span key={n}>{n}<small>{roles[n]}</small></span>)}<span>Consensus<small>4 forecasts</small></span></div>
     {visible.map(r => <ComparisonRow key={r.id} row={r} market={market} />)}
     {!visible.length && <p className="empty">No games match this filter.</p>}
     {market !== "winner" && slate.some(r => r.panel.moved) &&
       <p className="note">* Captured lines differed. Every model is compared with the same displayed number.</p>}
     <details>
       <summary>How to read agreement</summary>
+      <p className="note">Edgelord analyzes the matchup. Sol challenges its original pick. Ridge learns from past scores. Efficiency uses play-by-play statistics. Blend averages Ridge and the market.</p>
+      <p className="note">Two of Edgelord, Ridge and Efficiency decide the call. Blend shares Ridge’s input, and Sol reviews an existing pick. Neither gets another deciding vote. Against all stats shows Edgelord opposing all three statistical forecasts, regardless of Sol’s review.</p>
       <p className="note">Unanimous means all four project the same side. Split means at least one model is on each side. On line means a model abstains at the exact number and the others do not disagree. Incomplete games have no consensus call. The range is the difference between the highest and lowest projection.</p>
       <p className="note">The reference is the saved Edgelord line, then Ridge’s or Efficiency’s if unavailable. Blend keeps its original projection. Edgelord uses the standing score projection, which can differ from an overruled pick. These calls are tracked separately from the official record.</p>
     </details>

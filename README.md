@@ -8,6 +8,14 @@ so performance can be graded across the season.
 
 ### Consensus
 
+The **AI vs Statistics** filter shows games where Edgelord and Sol choose
+the same side and all three statistical forecasts oppose them at the same
+line. Sol reviews only the original pick's market. Missing reviews, overrides,
+different lines and even projections do not qualify. The season comparison
+tracks group wins, pushes and pending games independently for spreads and
+totals. Sol does not change the four-forecast tally. Run the comparison tests
+with `node --test tests/solComparison.test.mjs` on Node 24.
+
 Open **Consensus** for side-by-side winner, spread and total projections.
 Each sync combines the standing pregame Edgelord projection with the weekly
 Ridge, Blend and Efficiency captures. All four use one reference line per
