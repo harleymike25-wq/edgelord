@@ -5,6 +5,8 @@ export type PickResult = "win" | "loss" | "push";
 export type Conviction = "best_bet" | "lean" | "coin_flip" | "pass";
 
 export interface Prediction {
+  version?: string;
+  calibrated?: { n: number; pct: number; low: number; high: number } | null;
   id: number;
   model: string;
   created_at: string;
@@ -103,6 +105,7 @@ export interface HeadToHead {
 }
 
 export interface Game {
+  line_history?: { at: string; line: number }[];
   game_id: string;
   season: number;
   week: number;
@@ -347,6 +350,7 @@ export interface Summary {
 }
 
 export interface RecordBlock {
+  by_version?: Record<string, Summary>;
   /** The headline: only picks the model would actually have staked. */
   best_bets?: Summary;
   overall: Summary;
@@ -423,6 +427,7 @@ export interface Evidence {
     z?: number;
   };
   discrimination: {
+    plays?: number;
     measurable: boolean;
     informative?: boolean;
     low_half_win_pct?: number;
@@ -431,7 +436,21 @@ export interface Evidence {
   reasons: string[];
 }
 
+export interface BenchmarkReport {
+    recipe: string;
+    games: number;
+    excluded: number;
+    pending: { game_id: string; captured_at: string; forecasts: Record<string, [number, number]> }[];
+    models: Record<string, {
+      margin_mae: number; total_mae: number; brier: number | null;
+      record: string; units: number; roi: number | null; clv: number | null;
+      calibration: { n: number; expected: number; observed: number }[];
+    }>;
+}
+
 export interface SeasonPayload {
+  benchmark?: BenchmarkReport & { historical?: BenchmarkReport; weekly?: Omit<BenchmarkReport, "excluded"> };
+  coin_trial?: { baseline: Summary; shadow: Summary } | null;
   season: number;
   generated_at: string;
   games: Game[];

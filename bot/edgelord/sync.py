@@ -17,7 +17,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from . import calibration, config, evidence, no_injury, track
+from . import benchmark, calibration, config, evidence, no_injury, track, version
 
 # Written for the dashboard to consume in development, when there is no
 # Firebase project to point at yet. The Next.js app is the repository root and
@@ -66,7 +66,7 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
                g.gametime, g.home_team, g.away_team, g.home_score, g.away_score,
                g.spread_line, g.total_line, g.home_moneyline, g.away_moneyline, g.stadium, g.roof, g.referee,
                g.div_game, g.home_coach, g.away_coach,
-               p.id AS prediction_id, p.model, p.created_at, p.run_label,
+               p.id AS prediction_id, p.model, p.created_at, p.run_label, p.predictor_version,
                p.pick_type, p.pick_side, p.conviction, p.line_at_pick,
                p.price_at_pick, p.confidence, p.projected_margin,
                p.projected_total, p.headline, p.paragraph, p.key_factors,
@@ -165,6 +165,8 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
             doc["prediction"] = {
                 "id": r["prediction_id"],
                 "model": r["model"],
+                "version": version.short(r["predictor_version"]),
+                "calibrated": _calibrated(conn, r),
                 "created_at": r["created_at"],
                 "run_label": r["run_label"],
                 "pick_type": r["pick_type"],
@@ -251,8 +253,45 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
                 "lesson": r["lesson"],
                 "miss": miss,
             }
+        if r["pick_type"] == "spread":
+            doc["line_history"] = _history(conn, r)
         docs.append(doc)
     return docs
+
+
+def _history(conn, r):
+    """One source throughout, before kickoff only, in home-margin notation."""
+    if not r["gametime"]:
+        return []
+    kickoff = datetime.fromisoformat(f"{r['gameday']}T{r['gametime']}").replace(tzinfo=benchmark.ET)
+    history = []
+    for row in conn.execute("""
+        SELECT captured_at, spread_home FROM line_snapshots
+        WHERE game_id=? AND book='nflverse' AND spread_home IS NOT NULL
+        ORDER BY captured_at
+    """, (r["game_id"],)):
+        when = datetime.fromisoformat(row["captured_at"])
+        if when.tzinfo and when < kickoff and (not history or history[-1]["line"] != row["spread_home"]):
+            history.append({"at": row["captured_at"], "line": row["spread_home"]})
+    return history
+
+
+def _calibrated(conn, r):
+    """Historical hit rate for this recipe, market and raw confidence band."""
+    if not r["predictor_version"] or r["confidence"] is None or r["pick_type"] == "pass":
+        return None
+    n, wins = conn.execute("""
+        SELECT count(*), sum(t.pick_result='win') FROM results t
+        JOIN predictions p ON p.id=t.prediction_id JOIN games g ON g.game_id=p.game_id
+        WHERE p.predictor_version=? AND p.pick_type=? AND p.superseded_by IS NULL
+        AND p.run_label!='backtest' AND t.pick_result IN ('win','loss')
+        AND t.graded_at < ? AND g.gameday < ? AND p.confidence / 5 = ?
+    """, (r["predictor_version"], r["pick_type"], r["created_at"], r["gameday"],
+          r["confidence"] // 5)).fetchone()
+    if n < 50:
+        return None
+    lo, hi = evidence.wilson_interval(wins, n)
+    return dict(n=n, pct=round(100*wins/n), low=round(100*lo), high=round(100*hi))
 
 
 def _flipped(result: str) -> str:
@@ -312,7 +351,11 @@ def _clv_series(conn, season: int) -> list[dict]:
 def build_payload(conn, season: int, *, week: int | None = None) -> dict:
     return {
         "season": season,
-        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "benchmark": {**benchmark.report(conn, season),
+                      "weekly": benchmark.weekly_report(conn, season),
+                      "historical": benchmark.report(conn, season, replay=True)},
+        "coin_trial": track.coin_flip_shadow(conn) if season == track.COIN_FLIP_SHADOW_SEASON else None,
         "games": _game_documents(conn, season, week),
         "record": track.record(conn, season=season),
         "weekly": _clv_series(conn, season),
@@ -369,7 +412,7 @@ def _live_week(conn, season: int) -> int | None:
 
 def push(conn, season: int, *, week: int | None = None, snapshot: bool = True) -> dict:
     """Mirror to Firestore and optionally write the local snapshot."""
-    payload = build_payload(conn, season, week=week)
+    payload = build_payload(conn, season, week=None if snapshot else week)
     out = {
         "season": season,
         "games": len(payload["games"]),
@@ -380,6 +423,10 @@ def push(conn, season: int, *, week: int | None = None, snapshot: bool = True) -
 
     if snapshot:
         out["snapshot"] = str(write_snapshot(payload))
+        if week is not None:
+            payload["games"] = [g for g in payload["games"] if g["week"] == week]
+            out["games"] = len(payload["games"])
+            out["predictions"] = sum(bool(g["prediction"]) for g in payload["games"])
 
     # Computed from final scores, no model call. A failure here must not stop
     # the picks reaching the dashboard, so it is reported rather than raised.
@@ -427,6 +474,8 @@ def push(conn, season: int, *, week: int | None = None, snapshot: bool = True) -
             "season": season,
             "generated_at": payload["generated_at"],
             "record": payload["record"],
+            "benchmark": payload["benchmark"],
+            "coin_trial": payload["coin_trial"],
             "weekly": payload["weekly"],
             # Must travel with the record. Without it the deployed dashboard
             # shows a win rate and no verdict, which is the one combination

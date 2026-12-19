@@ -97,6 +97,22 @@ a { color: inherit; text-decoration: none; }
   transition: color .15s ease, border-color .15s ease;
 }
 .masthead-nav a:hover, .masthead-nav a[aria-current] { color: var(--accent); }
+.pulse, .trend { margin: 1rem 0; background: var(--panel); border: 1px solid var(--line); padding: 1rem; }
+.pulse { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; font-size: .8rem; color: var(--muted); }
+.pulse strong { display: block; margin-top: .35rem; color: var(--gold); font-size: .95rem; }
+.trend figcaption, .trend div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem; }
+.trend div { font-size: .76rem; color: var(--muted); }
+.trend svg, .trend input { display: block; width: 100%; margin: .6rem 0; accent-color: var(--accent); }
+.filters { display: flex; gap: .4rem; flex-wrap: wrap; }
+.filters button { background: var(--panel); color: var(--muted); padding: .55rem .65rem; border: 1px solid var(--line); cursor: pointer; }
+.filters button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+.lab-table { overflow-x: auto; }
+.lab-table table { white-space: nowrap; }
+@media (max-width: 600px) {
+  .pulse { grid-template-columns: 1fr 1fr; }
+  .masthead-nav { gap: .4rem; }
+  .masthead-nav a { padding-inline: .38rem; font-size: .74rem; }
+}
 .masthead-nav a[aria-current] { border-bottom-color: var(--accent); }
 
 .logo {

@@ -7,14 +7,17 @@ export const dynamic = "force-dynamic";
 
 export default async function WeekPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ season?: string }>;
   params: Promise<{ week: string }>;
 }) {
   const { week } = await params;
   const n = Number(week);
   if (!Number.isFinite(n)) notFound();
 
-  const payload = await loadSeason();
+  const { season } = await searchParams;
+  const payload = await loadSeason(season ? Number(season) : undefined);
   if (!payload) notFound();
   if (!gamesForWeek(payload.games, n).length) notFound();
 

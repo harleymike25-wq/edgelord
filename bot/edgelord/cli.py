@@ -183,6 +183,16 @@ def refresh_lines(conn, season: int) -> dict:
     return snap
 
 
+def _pregame(conn, game_id):
+    from .recheck import kicked_off
+    row = conn.execute("SELECT * FROM games WHERE game_id=?", (game_id,)).fetchone()
+    if (not row or not row["gametime"] or row["home_score"] is not None
+            or row["away_score"] is not None or kicked_off(dict(row))):
+        print(f"skip {game_id}: no confirmed future kickoff", file=sys.stderr)
+        return False
+    return True
+
+
 def predict_one(conn, builder, game_id: str, *, effort=None, label="manual",
                 verbose=False, pack: dict | None = None) -> dict | None:
     """Build, predict, store and print one game. None when the call failed.
@@ -191,6 +201,8 @@ def predict_one(conn, builder, game_id: str, *, effort=None, label="manual",
     """
     from . import predict as predictor
 
+    if label != "backtest" and not _pregame(conn, game_id):
+        return None
     pack = pack or builder.build(conn, game_id)
     features_id = builder.store(conn, game_id, pack)
     try:
@@ -204,6 +216,8 @@ def predict_one(conn, builder, game_id: str, *, effort=None, label="manual",
     # The line-anchored predictor, kept for backtests and comparison. Its
     # recipe is not fingerprinted; the label keeps its picks apart in the record.
     result["predictor_version"] = f"anchored-legacy+unfingerprinted {result.get('_model')}"
+    if label != "backtest" and not _pregame(conn, game_id):
+        return None
     pid = predictor.store(conn, game_id, features_id, pack, result, run_label=label)
     # A fresh pick answers whatever flagged the old one, however it was run.
     conn.execute("DELETE FROM recheck_flags WHERE game_id = ?", (game_id,))
@@ -249,6 +263,10 @@ def blind_one(conn, builder, game_id: str, base: dict, calib: dict, *,
     from . import early, shadow, version
     from . import predict as predictor
 
+    if not _pregame(conn, game_id):
+        return None
+    if version.fingerprint() != version.PRODUCTION_FINGERPRINT:
+        raise RuntimeError("Unapproved blind recipe. Run as a shadow before promoting.")
     pack = pack or builder.build(conn, game_id)
     features_id = builder.store(conn, game_id, pack)
     try:
@@ -266,6 +284,8 @@ def blind_one(conn, builder, game_id: str, base: dict, calib: dict, *,
         pack, official["type"], official["side"], official["tier"])
     result["predictor_version"] = version.stamp(
         out.get("_model"), effort or config.PREDICT_EFFORT)
+    if not _pregame(conn, game_id):
+        return None
     pid = predictor.store(conn, game_id, features_id, pack, result,
                           run_label="blind", conviction=official["tier"])
     # A fresh pick answers whatever flagged the old one.
@@ -492,6 +512,47 @@ def cmd_spend(args) -> int:
         ceiling = config.MONTHLY_BUDGET_USD
         pct = (mtd / ceiling * 100) if ceiling else 0
         print(f"\nmonth to date ${mtd:.2f} of ${ceiling:.2f} ceiling ({pct:.0f}%)")
+    return 0
+
+
+def cmd_weekly_shadows(args) -> int:
+    """Free scheduled run. Leave every paid predictor and budget untouched."""
+    from datetime import datetime
+    from . import benchmark, sync, track
+    from .sources import nflverse
+
+    today = datetime.now(benchmark.ET).date()
+    season = config.current_season(today)
+    if 2 <= today.month <= 8:
+        print("Outside the regular season")
+        return 0
+    db.init()
+    with db.session() as conn:
+        count = nflverse.sync_games(conn, [season], refresh=True)
+        if not count or season in nflverse.UNAVAILABLE.get("schedules", set()):
+            raise RuntimeError("Schedule refresh failed")
+        print("Line snapshots:", nflverse.snapshot_lines(conn, [season], refresh=False))
+        print("New weekly forecasts:", benchmark.capture_week(conn, season))
+        print("Recovered pairs:", benchmark.capture_pending(conn, season))
+        print("Graded:", track.grade(conn))
+    with db.session() as conn:
+        result = sync.push(conn, season)
+        print(result["firestore"])
+        if not result["firestore"].startswith("wrote "):
+            raise RuntimeError("Firestore sync unsuccessful")
+    return 0
+
+
+def cmd_benchmark(args) -> int:
+    import json
+    from . import benchmark
+
+    db.init()
+    with db.session() as conn:
+        season = args.season or config.current_season()
+        if args.capture:
+            print("New forecasts:", benchmark.capture_pending(conn, season))
+        print(json.dumps(benchmark.report(conn, season, replay=args.replay), indent=2))
     return 0
 
 
@@ -1107,6 +1168,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dry-run", action="store_true", help="print the prompt, call nothing")
     s.add_argument("--verbose", action="store_true", help="print each paragraph")
     s.set_defaults(func=cmd_predict)
+
+    s = sub.add_parser("weekly-shadows", help="refresh scores, freeze free forecasts and publish")
+    s.set_defaults(func=cmd_weekly_shadows)
+
+    s = sub.add_parser("benchmark", help="compare paired forecasts without model calls")
+    s.add_argument("--season", type=int)
+    mode = s.add_mutually_exclusive_group()
+    mode.add_argument("--capture", action="store_true", help="freeze missing pregame forecasts")
+    mode.add_argument("--replay", action="store_true", help="walk forward on historical picks only")
+    s.set_defaults(func=cmd_benchmark)
 
     s = sub.add_parser("grade", help="grade finished games and show the running record")
     s.add_argument("--season", type=int)

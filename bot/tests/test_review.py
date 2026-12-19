@@ -14,6 +14,9 @@ NOW = datetime(2026, 12, 13, 9, 0, tzinfo=EASTERN)
 
 @pytest.fixture()
 def conn(tmp_path, monkeypatch):
+    from edgelord import recheck
+    check = recheck.kicked_off
+    monkeypatch.setattr(recheck, "kicked_off", lambda game, now=NOW: check(game, now))
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     db.init()

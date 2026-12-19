@@ -34,6 +34,9 @@ from dataclasses import asdict
 # Bump when the pack the model sees gains, loses or redefines a field.
 PACK_REVISION = 1
 
+# Update explicitly after a paired forward trial. Shadow runs are unrestricted.
+PRODUCTION_FINGERPRINT = "a209310736"
+
 # Fingerprint -> (name, what changed). Newest last.
 VERSIONS: dict[str, tuple[str, str]] = {
     "ecbf3794c5": (

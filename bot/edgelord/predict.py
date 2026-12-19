@@ -738,4 +738,6 @@ def store(conn, game_id: str, features_id: int | None, pack: dict, result: dict,
             "AND superseded_by IS NULL AND run_label != 'backtest'",
             (new_id, game_id, new_id),
         )
+        from . import benchmark
+        benchmark.try_capture(conn, new_id)
     return new_id

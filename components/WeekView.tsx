@@ -1,5 +1,7 @@
 import { Masthead, SyntheticBanner, WeekNav } from "@/components/Chrome";
 import { GameCard } from "@/components/GameCard";
+import { Slate } from "@/components/Slate";
+import { units, clv } from "@/lib/format";
 import { GlossaryLink } from "@/components/Glossary";
 import { gamesForWeek, predictedWeeks } from "@/lib/data";
 import type { SeasonPayload } from "@/lib/types";
@@ -19,16 +21,27 @@ export function WeekView({ payload, week: n }: { payload: SeasonPayload; week: n
       <Masthead payload={payload} />
       <SyntheticBanner payload={payload} />
 
-      <WeekNav weeks={weeks} current={n} />
+      <WeekNav weeks={weeks} current={n} season={payload.season} />
+      <div className="pulse">
+        <div>Season <strong>{payload.record.overall.record} · {units(payload.record.overall.units)}</strong></div>
+        {payload.record.best_bets && <div>Best bets <strong>{payload.record.best_bets.record} · {units(payload.record.best_bets.units)}</strong></div>}
+        <div>Best bet CLV <strong>{clv(payload.record.best_bets?.avg_clv ?? null)}</strong></div>
+        <div>Evidence <strong>{payload.evidence?.verdict ?? "Pending"}</strong></div>
+      </div>
 
       <div className="slate-heading">
         <h2>Week {n}</h2>
         <p>{picks} of {games.length} picked · {best} best bet{best === 1 ? "" : "s"}</p>
       </div>
 
-      {games.map((g) => (
-        <GameCard key={g.game_id} game={g} />
-      ))}
+      <Slate key={n} cards={games.map(g => {
+        const p = g.prediction;
+        const watch = !!p && !g.final && (!!g.recheck || p.timing?.action === "wait");
+        const group = !p ? "Unpicked"
+          : p.pick_type === "pass" || p.conviction === "coin_flip" ? "Passes"
+          : p.conviction === "best_bet" ? "Best bets" : "Leans";
+        return { id: g.game_id, group, watch, changed: !!g.recheck, card: <GameCard game={g} watch={watch} /> };
+      })} />
 
       {/* Footer, below the slate: reference material for anyone who wants it,
           rather than something to read past on the way to the picks. */}

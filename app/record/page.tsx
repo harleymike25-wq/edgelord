@@ -10,6 +10,7 @@ import {
   SummaryTable,
   WeeklyRecord,
 } from "@/components/Stats";
+import { ProfitTrend } from "@/components/Trends";
 import { loadSeason } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +54,7 @@ export default async function RecordPage() {
 
       {graded && (
         <>
+          <ProfitTrend weekly={payload.weekly} />
           <h3 className="section">By week</h3>
           <WeeklyRecord games={payload.games} />
 

@@ -4,6 +4,62 @@ NFL betting prediction bot. Assembles a pack of ~30 quantitative factors per gam
 hands it to Claude one game at a time, and stores the pick plus a written paragraph
 so performance can be graded across the season.
 
+## Forecast experiments
+
+Register the independent Windows task from the repository root with
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File bot/scripts/weekly_shadows.ps1 -Register`.
+It runs at 10:00 local time daily during September–January. It refreshes
+nflverse, records free line changes, freezes Ridge and Blend once per game
+for the Tuesday–Monday slate, catches missing pairs, grades and syncs.
+It does not invoke paid predictors. The first successful capture stands even
+if the line moves. The independent trial can include games without live picks.
+Check `\Edgelord\WeeklyShadows` and `bot/logs/shadows-YYYY-MM.log`.
+If Windows refuses S4U, registration falls back to signed-in mode.
+
+
+Open **Lab** on the dashboard to compare the market, live projection,
+score ridge regression and a 50/50 market–ridge blend. The forward trial
+automatically saves a paired forecast whenever a live prediction is written.
+No extra paid calls are made. Run these commands from `bot/`:
+
+```powershell
+.venv\Scripts\python.exe -m edgelord.cli benchmark --season 2026 --capture
+.venv\Scripts\python.exe -m edgelord.cli benchmark --season 2026
+.venv\Scripts\python.exe -m edgelord.cli benchmark --season 2026 --replay
+```
+
+Capture fills missing pregame forecasts once per prediction and recipe.
+The report follows the standing pick when a rerun supersedes an older one.
+Replay reconstructs projections for completed games without writing them to
+the trial. Both use the live pick's saved market, never the closing line
+as an input. The live column evaluates projected scores, even if a reviewer
+overruled the side. All prediction timestamps without offsets assume Eastern
+local time. Historical scores reflect any corrections present at replay time.
+
+**score-ridge-v1** fits scores from at least 128 regular-season games spanning
+the current and previous two seasons, strictly before the pick date and
+target week. Team offense and opposing defense have ridge penalties of 8,
+venue has a penalty of 2 and age weights halve every 180 days. Neutral games
+have no home advantage. Winner probabilities use a normal margin distribution
+with a common 13.5-point standard deviation. The spread simulation passes
+below two points of disagreement, risks one unit at −110 and excludes pushes
+from the ROI denominator. CLV compares the saved line to the schedule close.
+Both can come from nflverse, so this is not independent price verification.
+
+**Promotion rule.** Keep blind-v13 frozen. Review once after 250 paired
+forward finals, requiring at least 100 qualifying spreads. Require lower
+margin MAE and Brier than both the market and live predictor, positive
+mean CLV and positive simulated units. Treat insufficient samples as
+inconclusive. No automatic promotion. To adopt a new blind recipe, register
+its fingerprint and explicitly update PRODUCTION_FINGERPRINT in version.py.
+Use a new benchmark recipe ID whenever changing its fit or blend.
+
+The slate's pass and watchlist filters group opinions for review. Official
+grading is unchanged. The historical hit rate requires 50 previously graded
+decisions in the same five-point confidence band, market and predictor stamp.
+The interval is a 95% Wilson interval. The separate coin-flip trial uses its
+original Week 14 eligibility rules.
+
 ## Layout
 
 The repository root **is** the Next.js app, so it deploys to Vercel with no root

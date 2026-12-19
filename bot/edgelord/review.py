@@ -288,7 +288,8 @@ def review_one(conn, row, *, model: str | None = None, effort: str | None = None
     )
     agrees = reply["side"] == pick
     overrule_id = None
-    if overrules(agrees, confidence):
+    from .recheck import kicked_off
+    if overrules(agrees, confidence) and not kicked_off(dict(row)):
         overrule_id = overrule(conn, row, reply["side"], confidence,
                                reply.get("case_against"), reply.get("weakest_point"), model)
     conn.commit()
@@ -355,6 +356,8 @@ def overrule(conn, row, side: str, confidence: int, case: str | None,
     new_id = cur.lastrowid
     conn.execute("UPDATE predictions SET superseded_by = ? WHERE id = ?",
                  (new_id, row["prediction_id"]))
+    from . import benchmark
+    benchmark.try_capture(conn, new_id)
     return new_id
 
 

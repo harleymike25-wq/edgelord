@@ -1,3 +1,4 @@
+import { LineHistory } from "@/components/Trends";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -19,7 +20,7 @@ import {
   totalLean,
   units,
 } from "@/lib/format";
-import { findGame, loadSeason, predictedWeeks } from "@/lib/data";
+import { findGame, loadSeason } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +30,10 @@ export default async function GamePage({
   params: Promise<{ gameId: string }>;
 }) {
   const { gameId } = await params;
-  const payload = await loadSeason();
+  const payload = await loadSeason(Number(gameId.split("_")[0]));
   if (!payload) notFound();
 
-  const game = findGame(payload.games, decodeURIComponent(gameId));
+  const game = findGame(payload.games, gameId);
   if (!game) notFound();
 
   const p = game.prediction;
@@ -44,7 +45,7 @@ export default async function GamePage({
     <>
       <Masthead payload={payload} />
       <Link
-        href={game.week === predictedWeeks(payload.games)[0] ? "/" : `/week/${game.week}`}
+        href={`/week/${game.week}?season=${game.season}`}
         className="back"
       >
         ← Week {game.week}
@@ -83,9 +84,12 @@ export default async function GamePage({
 
             {game.post_mortem && <PostMortemPanel pm={game.post_mortem} />}
 
+            <LineHistory game={game} />
             <dl className="kv">
-              <dt>Confidence</dt>
-              <dd>{p.confidence}</dd>
+              <dt>Predictor</dt>
+              <dd>{p.version ?? p.model}</dd>
+              <dt>Prior hit rate</dt>
+              <dd>{p.calibrated ? <>{p.calibrated.pct}% · 95% interval {p.calibrated.low}–{p.calibrated.high}% · {p.calibrated.n} similar picks</> : "Too few comparable results"}</dd>
 
               <dt>Edge</dt>
               <dd>

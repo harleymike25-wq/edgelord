@@ -16,6 +16,7 @@ const pages = [
   { key: "picks", href: "/", label: "Picks" },
   { key: "record", href: "/record", label: "Record" },
   { key: "ratings", href: "/ratings", label: "Ratings" },
+  { key: "lab", href: "/lab", label: "Lab" },
 ] as const;
 
 export function Masthead({
@@ -71,17 +72,17 @@ export function SyntheticBanner({ payload }: { payload: SeasonPayload }) {
 export function WeekNav({
   weeks,
   current,
+  season,
 }: {
   weeks: number[];
   current: number;
+  season: number;
 }) {
   if (weeks.length < 2) return null;
   return (
     <nav className="tabs" aria-label="Weeks">
-      {/* `weeks` is newest-first; the newest links to home so it is never
-          pinned to a number in history. */}
-      {weeks.map((w, i) => (
-        <Link key={w} href={i === 0 ? "/" : `/week/${w}`} aria-current={w === current ? "page" : undefined}>
+      {weeks.map((w) => (
+        <Link key={w} href={`/week/${w}?season=${season}`} aria-current={w === current ? "page" : undefined}>
           Wk {w}
         </Link>
       ))}

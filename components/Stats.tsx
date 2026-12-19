@@ -332,6 +332,7 @@ export function ConfidenceTracking({
         </tbody>
       </table>
 
+      <h4>Best bets only · {discrimination?.plays ?? 0} decided</h4>
       {discrimination?.measurable ? (
         <p className={`verdict-line ${discrimination.informative ? "good" : "bad"}`}>
           {discrimination.informative
@@ -346,7 +347,7 @@ export function ConfidenceTracking({
         </p>
       ) : (
         <p className="note">
-          At least 20 decided plays are needed before the confidence signal can
+          At least 20 decided best bets are needed before the confidence signal can
           be judged either way.
         </p>
       )}

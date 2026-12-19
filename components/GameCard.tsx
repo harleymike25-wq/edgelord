@@ -8,6 +8,7 @@ import {
   isCoinFlip,
   kickoff,
   marketCall,
+  projectedResult,
   titleCase,
   totalLean,
   units,
@@ -65,7 +66,7 @@ export function TimingTag({ game, withReason = false }: { game: Game; withReason
   );
 }
 
-export function GameCard({ game }: { game: Game }) {
+export function GameCard({ game, watch }: { game: Game; watch?: boolean }) {
   const p = game.prediction;
   const score = finalScore(game);
 
@@ -81,13 +82,16 @@ export function GameCard({ game }: { game: Game }) {
             {game.divisional ? " · divisional" : ""}
           </div>
           <MarketNote game={game} />
+          {p && <div className="market-note">Model · {projectedResult(game, p)}</div>}
         </div>
         <div className="pick-stack">
           <ConvictionTag conviction={p?.conviction} />
+          {watch && <span className="timing-tag wait">Watchlist</span>}
+          {p?.conviction === "coin_flip" && <span className="edge-note">Shadow policy · pass</span>}
           <PickBadge game={game} />
           <TimingTag game={game} />
-          {p && p.pick_type !== "pass" && (
-            <div className="conf-pct">{p.confidence}% confidence</div>
+          {p?.calibrated && (
+            <div className="conf-pct">{p.calibrated.pct}% prior wins · n={p.calibrated.n}</div>
           )}
           {p && <EdgeNote p={p} />}
           <TotalNote game={game} />

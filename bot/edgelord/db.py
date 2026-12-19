@@ -105,6 +105,31 @@ CREATE TABLE IF NOT EXISTS api_usage (
 );
 CREATE INDEX IF NOT EXISTS idx_api_usage_time ON api_usage(called_at);
 
+-- Paired pregame projections. Historical replays never write here.
+CREATE TABLE IF NOT EXISTS weekly_forecasts (
+    game_id TEXT NOT NULL REFERENCES games(game_id),
+    recipe TEXT NOT NULL,
+    captured_at TEXT NOT NULL,
+    training_games INTEGER NOT NULL,
+    market_margin REAL NOT NULL,
+    market_total REAL NOT NULL,
+    margin REAL NOT NULL,
+    total REAL NOT NULL,
+    PRIMARY KEY (game_id, recipe)
+);
+
+CREATE TABLE IF NOT EXISTS benchmark_forecasts (
+    prediction_id INTEGER NOT NULL REFERENCES predictions(id),
+    recipe TEXT NOT NULL,
+    captured_at TEXT NOT NULL,
+    training_games INTEGER NOT NULL,
+    market_margin REAL NOT NULL,
+    market_total REAL NOT NULL,
+    margin REAL NOT NULL,
+    total REAL NOT NULL,
+    PRIMARY KEY (prediction_id, recipe)
+);
+
 -- The exact JSON pack handed to the model, kept so any prediction can be replayed.
 CREATE TABLE IF NOT EXISTS features (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
