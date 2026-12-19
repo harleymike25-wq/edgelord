@@ -6,6 +6,38 @@ so performance can be graded across the season.
 
 ## Forecast experiments
 
+### Efficiency model
+
+The weekly task captures **efficiency-v1** alongside Ridge and Blend. From
+`bot/`, run `.venv\Scripts\python.exe -m edgelord.cli efficiency` to inspect
+the trial. Add `--evaluate` to reproduce and save the historical comparison,
+or `--capture` to fill missing current forecasts from the local schedule.
+Use `weekly-shadows` for the full refresh, capture, grading and publish path.
+The model uses cached nflverse schedules and play-by-play from 2016 onward.
+If last week's play data is missing, the scheduled job retries while
+preserving the other forecasts and publishing their results.
+
+Each team's offense and defense update after a week, weighting the newest
+game 14% and retaining 55% of deviations from average across the offseason.
+The EPA update discounts 65% of the opponent's prior rating. Additional
+inputs include success, explosive plays, sacks, hits, stuffed runs, dropback
+EPA, recent primary passer performance, rest, travel and neutral sites.
+The last primary passer is a continuity assumption. Team passing efficiency
+is a proxy for that passer. Hit, sack and stuff rates are line-play proxies.
+Historical venue-month wind and cold are climate proxies. No actual starter
+or observed weather from the target game is supplied to the model.
+
+Two regularized regressions (penalty 120) predict home margin and total.
+The 2016 season initializes ratings. Fit 2017–2021 once, then evaluate
+2022–2025 with fixed coefficients and weekly rating updates. The holdout
+uses closing lines for comparison only. The live model refits on all
+completed prior seasons and records the pregame line with each projection.
+The first 1,087-game evaluation produced 9.84 points of margin MAE versus
+9.49 for the market, and +2.36 simulated units across 572 qualifying games.
+This is an experimental forecast and does not change official picks.
+
+### Scheduling and comparisons
+
 Register the independent Windows task from the repository root with
 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File bot/scripts/weekly_shadows.ps1 -Register`.
 It runs at 10:00 local time daily during September–January. It refreshes

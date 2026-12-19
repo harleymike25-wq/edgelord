@@ -349,11 +349,16 @@ def _clv_series(conn, season: int) -> list[dict]:
 
 
 def build_payload(conn, season: int, *, week: int | None = None) -> dict:
+    from .models import advanced
+    evaluation = conn.execute("SELECT report FROM model_evaluations WHERE recipe=?",
+                              (advanced.RECIPE,)).fetchone()
     return {
         "season": season,
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "benchmark": {**benchmark.report(conn, season),
                       "weekly": benchmark.weekly_report(conn, season),
+                      "efficiency": benchmark.weekly_report(conn, season, recipe=advanced.RECIPE),
+                      "holdout": json.loads(evaluation["report"]) if evaluation else None,
                       "historical": benchmark.report(conn, season, replay=True)},
         "coin_trial": track.coin_flip_shadow(conn) if season == track.COIN_FLIP_SHADOW_SEASON else None,
         "games": _game_documents(conn, season, week),

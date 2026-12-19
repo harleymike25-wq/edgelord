@@ -144,18 +144,22 @@ def capture_week(conn, season):
     return added
 
 
-def weekly_report(conn, season):
+def weekly_report(conn, season, *, recipe=RECIPE):
     rows, pending = [], []
     for r in conn.execute("""
         SELECT g.*, w.* FROM weekly_forecasts w JOIN games g USING(game_id)
         WHERE g.season=? AND w.recipe=? ORDER BY gameday, gametime, g.game_id
-    """, (season, RECIPE)):
-        forecasts = _forecasts(r["market_margin"], r["market_total"], r["margin"], r["total"])
+    """, (season, recipe)):
+        if recipe == RECIPE:
+            forecasts = _forecasts(r["market_margin"], r["market_total"], r["margin"], r["total"])
+        else:
+            forecasts = {"Market": (r["market_margin"], r["market_total"]),
+                         "Efficiency": (r["margin"], r["total"])}
         if None in (r["home_score"], r["away_score"]):
             pending.append(dict(game_id=r["game_id"], captured_at=r["captured_at"], forecasts=forecasts))
         else:
             rows.append((r, forecasts))
-    return dict(recipe=RECIPE, games=len(rows), pending=pending,
+    return dict(recipe=recipe, games=len(rows), pending=pending,
                 models={name: _metrics(rows, name) for name in rows[0][1]} if rows else {})
 
 

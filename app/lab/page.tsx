@@ -1,4 +1,4 @@
-import type { BenchmarkReport } from "@/lib/types";
+import type { BenchmarkReport, SeasonPayload } from "@/lib/types";
 import Link from "next/link";
 import { Masthead, SyntheticBanner } from "@/components/Chrome";
 import { SummaryTable, NoInjuryTest } from "@/components/Stats";
@@ -28,6 +28,45 @@ function Comparison({ report }: { report: Pick<BenchmarkReport, "models"> }) {
   </>;
 }
 
+function Efficiency({ data }: { data: NonNullable<SeasonPayload["benchmark"]> }) {
+  const { efficiency: trial, holdout } = data;
+  if (!trial) return null;
+  return <>
+    <h3 className="section">Efficiency · {trial.pending.length} pending · {trial.games} final</h3>
+    <p className="note">This model estimates margin and total without seeing the line. It weighs recent play efficiency, opponent strength, explosive plays, line performance, passing, rest, travel and typical venue weather. It assumes the last primary passer returns.</p>
+    {trial.games > 0 && <Comparison report={trial} />}
+    {trial.pending.length > 0 && <div className="lab-table"><table>
+      <thead><tr><th>Away at home</th><th>Projection</th><th>Market</th><th>Margin gap</th></tr></thead>
+      <tbody>{trial.pending.map(row => {
+        const [away, home] = row.game_id.split("_").slice(2);
+        const [margin, total] = row.forecasts.Efficiency;
+        const [line, points] = row.forecasts.Market;
+        const winner = (value: number) => value === 0 ? "Even" : (value > 0 ? home : away) + " by " + Math.abs(value).toFixed(1);
+        return <tr key={row.game_id}>
+          <td>{away} at {home}</td>
+          <td>{winner(margin)} / {total.toFixed(1)}</td>
+          <td>{winner(line)} / {points.toFixed(1)}</td>
+          <td>{Math.abs(margin - line).toFixed(1)}</td>
+        </tr>;
+      })}</tbody>
+    </table></div>}
+    <p className="note">Projected winner and margin / total points. The gap measures disagreement with the market at capture. These forecasts are experimental.</p>
+    {holdout && <details>
+      <summary>2022–2025 holdout · {holdout.games.toLocaleString("en-US")} games</summary>
+      <p className="note">Coefficients were fitted on {holdout.training_games.toLocaleString("en-US")} games from 2017–2021. Team ratings update after each week. The historical comparison uses closing lines, so closing line value is unavailable. The spread simulation assumes −110 odds at gaps of two points or more.</p>
+      <Comparison report={holdout} />
+      <div className="lab-table"><table>
+        <thead><tr><th>Year</th><th>Games</th><th>Margin MAE</th><th>Market MAE</th><th>ATS</th><th>Units</th></tr></thead>
+        <tbody>{Object.entries(holdout.seasons).map(([year, result]) => <tr key={year}>
+          <td>{year}</td><td>{result.games}</td><td>{result.models.Efficiency.margin_mae}</td>
+          <td>{result.models.Market.margin_mae}</td><td>{result.models.Efficiency.record}</td>
+          <td>{units(result.models.Efficiency.units)}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </details>}
+  </>;
+}
+
 export default async function Lab() {
   const data = await loadSeason();
   if (!data) return <><Masthead active="lab" /><p>Season unavailable.</p></>;
@@ -39,6 +78,7 @@ export default async function Lab() {
     <h2>Model lab</h2>
     <p className="note">Only forecasts saved before kickoff enter the forward trials. Experiments never change the official record.</p>
     {b ? <>
+      <Efficiency data={b} />
       {b.weekly && <>
         <h3 className="section">Weekly shadows · {b.weekly.pending.length} pending · {b.weekly.games} final</h3>
         <p className="note">Ridge and Blend run independently of live picks. Each game uses the first available spread and total captured by the weekly job, starting Tuesday. Figures show home margin / total points.</p>

@@ -515,6 +515,25 @@ def cmd_spend(args) -> int:
     return 0
 
 
+def cmd_efficiency(args) -> int:
+    import json
+    from .models import advanced
+    db.init()
+    with db.session() as conn:
+        if args.evaluate:
+            report = advanced.holdout()
+            conn.execute("INSERT OR REPLACE INTO model_evaluations VALUES (?,?)",
+                         (advanced.RECIPE, json.dumps(report)))
+        else:
+            from . import benchmark
+            season = config.current_season()
+            if args.capture:
+                print("New efficiency forecasts:", advanced.capture(conn, season))
+            report = benchmark.weekly_report(conn, season, recipe=advanced.RECIPE)
+        print(json.dumps(report, indent=2))
+    return 0
+
+
 def cmd_weekly_shadows(args) -> int:
     """Free scheduled run. Leave every paid predictor and budget untouched."""
     from datetime import datetime
@@ -535,12 +554,22 @@ def cmd_weekly_shadows(args) -> int:
         print("New weekly forecasts:", benchmark.capture_week(conn, season))
         print("Recovered pairs:", benchmark.capture_pending(conn, season))
         print("Graded:", track.grade(conn))
+    # Keep grading, the other forecasts and publishing independent of PBP availability.
+    from .models import advanced
+    failed = False
+    try:
+        with db.session() as conn:
+            print("New efficiency forecasts:", advanced.capture(conn, season))
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        failed = True
     with db.session() as conn:
         result = sync.push(conn, season)
         print(result["firestore"])
         if not result["firestore"].startswith("wrote "):
             raise RuntimeError("Firestore sync unsuccessful")
-    return 0
+    return int(failed)
 
 
 def cmd_benchmark(args) -> int:
@@ -1168,6 +1197,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dry-run", action="store_true", help="print the prompt, call nothing")
     s.add_argument("--verbose", action="store_true", help="print each paragraph")
     s.set_defaults(func=cmd_predict)
+
+    s = sub.add_parser("efficiency", help="play-level shadow forecasts and holdout")
+    group = s.add_mutually_exclusive_group()
+    group.add_argument("--evaluate", action="store_true", help="evaluate 2022-25 on cached history")
+    group.add_argument("--capture", action="store_true", help="freeze current slate from cached schedule")
+    s.set_defaults(func=cmd_efficiency)
 
     s = sub.add_parser("weekly-shadows", help="refresh scores, freeze free forecasts and publish")
     s.set_defaults(func=cmd_weekly_shadows)

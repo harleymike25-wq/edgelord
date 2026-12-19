@@ -448,8 +448,16 @@ export interface BenchmarkReport {
     }>;
 }
 
+type Trial = Omit<BenchmarkReport, "excluded">;
+type Evaluation = Pick<Trial, "models" | "games">;
+
 export interface SeasonPayload {
-  benchmark?: BenchmarkReport & { historical?: BenchmarkReport; weekly?: Omit<BenchmarkReport, "excluded"> };
+  benchmark?: BenchmarkReport & {
+    historical?: BenchmarkReport;
+    weekly?: Trial;
+    efficiency?: Trial;
+    holdout?: (Evaluation & { training_games: number; seasons: Record<string, Evaluation> }) | null;
+  };
   coin_trial?: { baseline: Summary; shadow: Summary } | null;
   season: number;
   generated_at: string;
