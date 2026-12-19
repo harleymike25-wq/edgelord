@@ -1,5 +1,6 @@
 import { Masthead, SyntheticBanner, WeekNav } from "@/components/Chrome";
 import { GameCard } from "@/components/GameCard";
+import Link from "next/link";
 import { Slate } from "@/components/Slate";
 import { units, clv } from "@/lib/format";
 import { GlossaryLink } from "@/components/Glossary";
@@ -34,6 +35,11 @@ export function WeekView({ payload, week: n }: { payload: SeasonPayload; week: n
         <p>{picks} of {games.length} picked · {best} best bet{best === 1 ? "" : "s"}</p>
       </div>
 
+      {games.some(g => g.consensus) && <p className="note">
+        <Link href={`/consensus?season=${payload.season}&week=${n}`}>
+          Spread consensus · {games.filter(g => g.consensus?.spread.group === "Unanimous").length} unanimous · {games.filter(g => g.consensus?.spread.group === "Split").length} split →
+        </Link>
+      </p>}
       <Slate key={n} cards={games.map(g => {
         const p = g.prediction;
         const watch = !!p && !g.final && (!!g.recheck || p.timing?.action === "wait");

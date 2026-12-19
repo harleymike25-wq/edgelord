@@ -104,7 +104,25 @@ export interface HeadToHead {
   [key: string]: unknown;
 }
 
+export type ForecastName = "Edgelord" | "Ridge" | "Efficiency" | "Blend";
+export type ConsensusMarket = "spread" | "winner" | "totals";
+export interface Decision {
+  group: "Unanimous" | "Split" | "On line" | "Incomplete";
+  side: -1 | 0 | 1;
+  votes: Partial<Record<ForecastName, -1 | 0 | 1>>;
+  outcome: "win" | "loss" | "push" | null;
+  span: number;
+}
+export type Consensus = Record<ConsensusMarket, Decision> & {
+  forecasts: Partial<Record<ForecastName, [number, number]>>;
+  source: ForecastName;
+  line: number;
+  total: number;
+  moved: boolean;
+};
+
 export interface Game {
+  consensus?: Consensus;
   line_history?: { at: string; line: number }[];
   game_id: string;
   season: number;

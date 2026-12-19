@@ -6,6 +6,23 @@ so performance can be graded across the season.
 
 ## Forecast experiments
 
+### Consensus
+
+Open **Consensus** for side-by-side winner, spread and total projections.
+Each sync combines the standing pregame Edgelord projection with the weekly
+Ridge, Blend and Efficiency captures. All four use one reference line per
+game, preferring Edgelord's saved line, then Ridge's, then Efficiency's.
+The original Blend projection stays fixed. A star flags differing source
+markets. A positive home margin means the home team is favoured.
+
+Two of Edgelord, Ridge and Efficiency must point the same way to make a
+call. Blend is shown in the four-way split but shares Ridge's signal and
+gets no deciding vote. Exact matches abstain. Games missing any model are
+displayed as incomplete and never graded. The 2–2 and Edgelord alone rows
+are subsets of splits. Results show the consensus side, with ties and
+pushes excluded from win rate. These comparisons never write official picks
+or use historical replays to fill gaps.
+
 ### Efficiency model
 
 The weekly task captures **efficiency-v1** alongside Ridge and Blend. From

@@ -1,0 +1,22 @@
+import { Masthead, SyntheticBanner } from "@/components/Chrome";
+import { ConsensusBoard } from "@/components/ConsensusBoard";
+import { loadSeason } from "@/lib/data";
+
+export const dynamic = "force-dynamic";
+
+export default async function ConsensusPage({ searchParams }: {
+  searchParams: Promise<{ week?: string; season?: string }>;
+}) {
+  const params = await searchParams;
+  const payload = await loadSeason(params.season ? Number(params.season) : undefined);
+  const rows = (payload?.games ?? []).flatMap(g => g.consensus ? [{
+    id: g.game_id, home: g.home_team, away: g.away_team, week: g.week,
+    final: g.final, panel: g.consensus,
+  }] : []);
+  return <>
+    <Masthead active="consensus" payload={payload ?? undefined} />
+    {payload && <SyntheticBanner payload={payload} />}
+    {rows.length ? <ConsensusBoard rows={rows} initialWeek={Number(params.week)} />
+      : <p className="empty">No saved model comparisons for this season yet.</p>}
+  </>;
+}

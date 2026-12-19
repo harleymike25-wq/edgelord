@@ -61,6 +61,8 @@ def _client():
 
 def _game_documents(conn, season: int, week: int | None) -> list[dict]:
     """One document per game: schedule, current prediction, result if graded."""
+    from . import consensus
+    panels = consensus.panels(conn, season)
     sql = """
         SELECT g.game_id, g.season, g.week, g.game_type, g.gameday, g.weekday,
                g.gametime, g.home_team, g.away_team, g.home_score, g.away_score,
@@ -255,6 +257,8 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
             }
         if r["pick_type"] == "spread":
             doc["line_history"] = _history(conn, r)
+        if r["game_id"] in panels:
+            doc["consensus"] = panels[r["game_id"]]
         docs.append(doc)
     return docs
 
@@ -463,6 +467,7 @@ def push(conn, season: int, *, week: int | None = None, snapshot: bool = True) -
         # exception -- see `_live_week`.
         if (
             doc["prediction"] is None
+            and "consensus" not in doc
             and doc["final"] is None
             and doc["week"] != live
         ):

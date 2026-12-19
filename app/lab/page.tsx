@@ -76,6 +76,7 @@ export default async function Lab() {
     <Masthead active="lab" payload={data} />
     <SyntheticBanner payload={data} />
     <h2>Model lab</h2>
+    <Link href="/consensus">Compare all four forecasts by game →</Link>
     <p className="note">Only forecasts saved before kickoff enter the forward trials. Experiments never change the official record.</p>
     {b ? <>
       <Efficiency data={b} />

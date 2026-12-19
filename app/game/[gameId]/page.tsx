@@ -66,6 +66,13 @@ export default async function GamePage({
           <PickBadge game={game} />
         </p>
 
+        {game.consensus && (
+          <p className="note">
+            <Link href={`/consensus?season=${game.season}&week=${game.week}#${game.game_id}`}>
+              Compare models · Spread {game.consensus.spread.group.toLowerCase()} · Winner {game.consensus.winner.group.toLowerCase()} · Total {game.consensus.totals.group.toLowerCase()} →
+            </Link>
+          </p>
+        )}
         {p ? (
           <>
             <RecheckBanner game={game} />

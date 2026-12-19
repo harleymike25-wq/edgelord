@@ -14,6 +14,7 @@ function Logo() {
 
 const pages = [
   { key: "picks", href: "/", label: "Picks" },
+  { key: "consensus", href: "/consensus", label: "Consensus" },
   { key: "record", href: "/record", label: "Record" },
   { key: "ratings", href: "/ratings", label: "Ratings" },
   { key: "lab", href: "/lab", label: "Lab" },
