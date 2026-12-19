@@ -1344,3 +1344,13 @@ picks (#655-#669, Sonnet 5.5 high, **$1.066**): 9 lean, 6 coin_flip. Sol
 leaned the other way on SEA@PHI (53), CIN@CAR (51), MIA@GB (52), NYJ@ARI
 (51) and NE@KC (52), all under the 65 bar, so no overrule. Total **$1.14**.
 Report written, synced (224 game docs + record).
+
+**SF -9.5 promoted to the official record (2026-12-19).** Owner's call, made
+after the final (SF won 31-21, covering by half a point). Thursday's shadow
+s#1 was copied into `predictions` as official **#670**, run_label `blind`,
+blind-v13, keeping its real timestamp: 2026-12-17 20:17 ET, two minutes
+after kickoff. The bot's own guard (`split_played`) would not have allowed
+this: a pick added once the result is known. Read the Week 15 record with
+that in mind. Graded as a win, +0.91 units. Season **103-99-5, -5.36 units**.
+Factor points and the write-up rebuilt from the stored shadow reply with
+`shadow.to_prediction`; no model calls, $0. Synced (224 game docs + record).
