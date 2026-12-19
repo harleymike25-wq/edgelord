@@ -11,7 +11,7 @@ if ($Register) {
     $task = @{
         TaskPath = '\Edgelord\'
         TaskName = 'WeeklyShadows'
-        Description = 'Freeze free Ridge and Blend forecasts, grade finals and publish to Firestore.'
+        Description = 'Capture weekly forecasts, run opted-in Sol stages, grade and sync.'
         Action = $action
         Trigger = New-ScheduledTaskTrigger -Daily -At '10:00'
         Settings = $settings

@@ -1,5 +1,6 @@
 import type { BenchmarkReport, SeasonPayload } from "@/lib/types";
 import Link from "next/link";
+import { SolRecord } from "@/components/Sol";
 import { Masthead, SyntheticBanner } from "@/components/Chrome";
 import { SummaryTable, NoInjuryTest } from "@/components/Stats";
 import { loadSeason } from "@/lib/data";
@@ -76,6 +77,7 @@ export default async function Lab() {
     <Masthead active="lab" payload={data} />
     <SyntheticBanner payload={data} />
     <h2>Model lab</h2>
+    <SolRecord games={data.games} />
     <Link href="/consensus">Compare all four forecasts by game →</Link>
     <p className="note">Only forecasts saved before kickoff enter the forward trials. Experiments never change the official record.</p>
     {b ? <>

@@ -195,7 +195,7 @@ def month_spend(conn, when: datetime | None = None) -> float:
     month = (when or datetime.now()).strftime("%Y-%m")
     row = conn.execute(
         "SELECT COALESCE(SUM(cost_usd), 0) total FROM api_usage "
-        "WHERE run_label = ? AND strftime('%Y-%m', called_at) = ?",
+        "WHERE run_label IN (?, 'sol-blind', 'sol-review') AND strftime('%Y-%m', called_at) = ?",
         (RUN_LABEL, month),
     ).fetchone()
     return float(row["total"])
@@ -288,77 +288,17 @@ def review_one(conn, row, *, model: str | None = None, effort: str | None = None
     )
     agrees = reply["side"] == pick
     overrule_id = None
-    from .recheck import kicked_off
-    if overrules(agrees, confidence) and not kicked_off(dict(row)):
-        overrule_id = overrule(conn, row, reply["side"], confidence,
-                               reply.get("case_against"), reply.get("weakest_point"), model)
+    # Legacy reviews remain readable. New verdicts cannot supersede Edgelord.
     conn.commit()
     return {**reply, "confidence": confidence, "agrees": agrees,
             "overrule_id": overrule_id, "cost_usd": cost}
 
 
-# --- the overrule ------------------------------------------------------------------
-
-# Sol's confession replaces Edgelord's pick when Sol would bet the other side at
-# least this surely. Set at the owner's call on 2026-12-10, after one review:
-# a 55 is a shrug, a 65 is a conviction. Untested -- `overrule_test` grades
-# every overruled game both ways.
+# Historical constants for v13 fingerprints and old overrule reports only.
 OVERRULE_CONFIDENCE = 65
 # An overruled pick is never rated above this until Sol's record earns it.
 OVERRULE_TIER = "coin_flip"
 OVERRULE_RUN_LABEL = "sol"
-
-
-def overrules(agrees: bool, confidence) -> bool:
-    return (not agrees and isinstance(confidence, int)
-            and confidence >= OVERRULE_CONFIDENCE)
-
-
-def overrule(conn, row, side: str, confidence: int, case: str | None,
-             weakest: str | None, model: str) -> int:
-    """Make Sol's side the official pick. Edgelord's stays on record beneath it.
-
-    The new pick is Sol's side at the same number, rated OVERRULE_TIER. It
-    supersedes Edgelord's pick the way a rerun does, so the record, the site
-    and the post-mortems follow it, while calibration, the lessons and the
-    running trials keep reading Edgelord's own pick (see `track.split_test`).
-    """
-    from . import version
-
-    _, pick_text, other, other_text = sides(row)
-    assert side == other
-    line = float(row["line_at_pick"])
-    new_line = line if row["pick_type"] == "total" else -line
-    lead = (f"Sol overruled Edgelord. Edgelord's pick was {pick_text}; Sol would "
-            f"bet {other_text}, confidence {confidence}, and its call stands.")
-    parts = [lead]
-    if case:
-        parts.append(f"Sol's case: {case.strip()}")
-    if weakest:
-        parts.append(f"The weakest link: {weakest.strip()}")
-    parts.append(f"Edgelord's case, overruled:\n\n{row['paragraph']}")
-    cur = conn.execute(
-        """
-        INSERT INTO predictions (game_id, features_id, model, created_at, run_label,
-            pick_type, pick_side, line_at_pick, price_at_pick, confidence,
-            projected_margin, projected_total, headline, paragraph, key_factors,
-            decision_table, conviction, timing, predictor_version)
-        SELECT game_id, features_id, ?, ?, ?, pick_type, ?, ?, NULL, ?,
-               projected_margin, projected_total, ?, ?, key_factors,
-               decision_table, ?, timing, ?
-        FROM predictions WHERE id = ?
-        """,
-        (model, datetime.now().isoformat(timespec="seconds"), OVERRULE_RUN_LABEL,
-         side, new_line, confidence, f"Sol overrules Edgelord: {other_text}",
-         "\n\n".join(parts), OVERRULE_TIER,
-         f"sol+{version.fingerprint()} {model}", row["prediction_id"]),
-    )
-    new_id = cur.lastrowid
-    conn.execute("UPDATE predictions SET superseded_by = ? WHERE id = ?",
-                 (new_id, row["prediction_id"]))
-    from . import benchmark
-    benchmark.try_capture(conn, new_id)
-    return new_id
 
 
 def overrule_test(conn, *, season: int | None = None) -> dict:

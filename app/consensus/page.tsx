@@ -12,7 +12,8 @@ export default async function ConsensusPage({ searchParams }: {
   const payload = await loadSeason(params.season ? Number(params.season) : undefined);
   const rows = (payload?.games ?? []).flatMap(g => g.consensus ? [{
     id: g.game_id, home: g.home_team, away: g.away_team, week: g.week,
-    final: g.final, panel: g.consensus, sol: solReview(g),
+    final: g.final, panel: g.consensus, sol: g.sol_v1 ? null : solReview(g),
+    reviewSide: g.sol_v1?.review_side ?? null, reviewedMarket: g.prediction?.pick_type,
   }] : []);
   return <>
     <Masthead active="consensus" payload={payload ?? undefined} />

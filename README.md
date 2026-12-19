@@ -6,30 +6,23 @@ so performance can be graded across the season.
 
 ## Forecast experiments
 
-### Consensus
+### Consensus and Sol v1
 
-The **AI vs Statistics** filter shows games where Edgelord and Sol choose
-the same side and all three statistical forecasts oppose them at the same
-line. Sol reviews only the original pick's market. Missing reviews, overrides,
-different lines and even projections do not qualify. The season comparison
-tracks group wins, pushes and pending games independently for spreads and
-totals. Sol does not change the four-forecast tally. Run the comparison tests
-with `node --test tests/solComparison.test.mjs` on Node 24.
+Sol first receives a fresh, stateless request containing the saved pregame
+football inputs. The market, other forecasts and Edgelord's reasoning are
+excluded. Code derives the side from Sol's projected scores at the original
+line, passing on exact matches. This result is committed before the second
+request compares it with Edgelord's case. Reviews never replace official
+picks or cast a second vote. Each new standing prediction gets its own pair.
+Superseded forecasts and legacy reviews stay in SQLite, outside both records.
 
-Open **Consensus** for side-by-side winner, spread and total projections.
-Each sync combines the standing pregame Edgelord projection with the weekly
-Ridge, Blend and Efficiency captures. All four use one reference line per
-game, preferring Edgelord's saved line, then Ridge's, then Efficiency's.
-The original Blend projection stays fixed. A star flags differing source
-markets. A positive home margin means the home team is favoured.
-
-Two of Edgelord, Ridge and Efficiency must point the same way to make a
-call. Blend is shown in the four-way split but shares Ridge's signal and
-gets no deciding vote. Exact matches abstain. Games missing any model are
-displayed as incomplete and never graded. The 2–2 and Edgelord alone rows
-are subsets of splits. Results show the consensus side, with ties and
-pushes excluded from win rate. These comparisons never write official picks
-or use historical replays to fill gaps.
+On Consensus, Edgelord, independent Sol, Ridge and Efficiency vote. Three
+votes decide a call. Blend is displayed separately to avoid double-counting
+Ridge. Without a blind Sol forecast the existing two-of-three rule applies.
+AI vs Statistics requires both independent AI forecasts to oppose all three
+statistical projections at a common reference line. The comparison scores
+the actual result even when the voting models split 2–2. See Lab or Record
+for separate independent and reviewed records. Open a game for both write-ups.
 
 ### Efficiency model
 
@@ -68,7 +61,7 @@ Register the independent Windows task from the repository root with
 It runs at 10:00 local time daily during September–January. It refreshes
 nflverse, records free line changes, freezes Ridge and Blend once per game
 for the Tuesday–Monday slate, catches missing pairs, grades and syncs.
-It does not invoke paid predictors. The first successful capture stands even
+Paid Sol calls require explicit opt-in in the local bot environment. The first successful capture stands even
 if the line moves. The independent trial can include games without live picks.
 Check `\Edgelord\WeeklyShadows` and `bot/logs/shadows-YYYY-MM.log`.
 If Windows refuses S4U, registration falls back to signed-in mode.
@@ -420,17 +413,19 @@ Watch the CLV column. If average CLV sits at or below zero after a few weeks, th
 model is describing the market rather than beating it — and that will be visible
 long before win-loss record says anything meaningful.
 
-## ChatGPT review
+## Sol operations
 
-A second opinion on each standing pick from OpenAI's API, stored beside the
-pick and graded on its own; it never changes a pick. Needs `OPENAI_API_KEY`
-and `OPENAI_REVIEW_MODEL` in `bot/.env`. From `bot/`:
+From bot/, run the following commands with the virtual environment active.
 
-```powershell
-.venv\Scripts\python.exe -m edgelord.cli review --week 14            # quote only
-.venv\Scripts\python.exe -m edgelord.cli review --week 14 --confirm  # send
-.venv\Scripts\python.exe -m edgelord.cli review-report
-```
+    python -m edgelord.cli sol --week 15             # quote
+    python -m edgelord.cli sol --week 15 --confirm   # fill missing stages
+    python -m edgelord.cli review-report --season 2026
 
-Review spend has its own monthly ceiling, `OPENAI_REVIEW_MONTHLY_BUDGET_USD`
-(default $5), and also counts toward the overall model ceiling.
+The review command is an alias for sol. Set OPENAI_API_KEY locally.
+EDGELORD_SOL_AUTO=1 enables scheduled two-stage calls for available
+standing pregame picks. This requires an official pick and its saved feature
+pack. A game with no official prediction will wait until a subsequent run.
+OPENAI_REVIEW_MONTHLY_BUDGET_USD (default US$5) covers both stages and old
+reviews together. The overall model ceiling also applies. Unknown usage
+after a timeout retains its conservative reservation. A failed stage
+can retry after 20 minutes. Successful stages cannot run twice.

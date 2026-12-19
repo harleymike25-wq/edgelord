@@ -242,6 +242,29 @@ CREATE INDEX IF NOT EXISTS idx_post_mortems_game ON post_mortems(game_id);
 -- joining results through prediction_id. `review_side` is the side the
 -- reviewer would take at the pick's own number; agreement is worked out in
 -- code from that, not asked for.
+-- Each Edgelord prediction has at most one immutable blind forecast.
+-- A second, separately timed call can only fill the review fields.
+CREATE TABLE IF NOT EXISTS sol_claims (
+    prediction_id INTEGER NOT NULL REFERENCES predictions(id),
+    stage TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    PRIMARY KEY(prediction_id,stage)
+);
+CREATE TABLE IF NOT EXISTS sol_v1 (
+    prediction_id INTEGER PRIMARY KEY REFERENCES predictions(id),
+    model TEXT NOT NULL,
+    forecast_at TEXT NOT NULL,
+    home REAL NOT NULL,
+    away REAL NOT NULL,
+    reasoning TEXT NOT NULL,
+    side TEXT NOT NULL,
+    reviewed_at TEXT,
+    review_side TEXT,
+    confidence INTEGER,
+    case_against TEXT,
+    weakest_point TEXT
+);
+
 CREATE TABLE IF NOT EXISTS reviews (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     prediction_id  INTEGER NOT NULL REFERENCES predictions(id),

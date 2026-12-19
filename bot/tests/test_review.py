@@ -192,7 +192,7 @@ def test_sync_carries_the_review_and_grades_sols_side(conn):
 
 
 class TestOverrule:
-    """Sol at 65+ against the pick: its side becomes the official pick."""
+    """Historical overrides remain readable. New reviews are advisory."""
 
     def _review(self, conn, side, confidence):
         _pick(conn, "g", side="AAA", line=-3.0)          # AAA +3 at BBB
@@ -203,15 +203,20 @@ class TestOverrule:
         return conn.execute(
             "SELECT * FROM predictions WHERE game_id='g' AND superseded_by IS NULL").fetchone()
 
-    def test_disagreeing_at_65_overrules(self, conn):
-        out = self._review(conn, "BBB", 65)
-        p = self._standing(conn)
-        assert out["overrule_id"] == p["id"] and p["run_label"] == "sol"
-        assert (p["pick_side"], p["line_at_pick"], p["conviction"]) == ("BBB", 3.0, "coin_flip")
-        assert p["headline"] == "Sol overrules Edgelord: BBB -3"
-        assert p["paragraph"].startswith("Sol overruled Edgelord. Edgelord's pick was AAA +3")
-        assert "Edgelord's case, overruled:\n\nthe write-up" in p["paragraph"]
-        assert p["confidence"] == 65 and p["predictor_version"].startswith("sol+")
+    def test_disagreeing_at_95_is_advisory(self, conn):
+        out = self._review(conn, "BBB", 95)
+        assert out["overrule_id"] is None
+        assert self._standing(conn)["pick_side"] == "AAA"
+
+    def _historical_override(self, conn):
+        self._review(conn, "BBB", 80)
+        original = self._standing(conn)
+        replacement = conn.execute("""
+            INSERT INTO predictions(game_id,model,created_at,run_label,pick_type,pick_side,
+                conviction,line_at_pick,paragraph)
+            VALUES ('g','m','2026-12-12T12:00:00','sol','spread','BBB','coin_flip',3,'legacy')
+        """).lastrowid
+        conn.execute("UPDATE predictions SET superseded_by=? WHERE id=?", (replacement, original["id"]))
 
     def test_below_65_or_agreeing_leaves_the_pick(self, conn):
         out = self._review(conn, "BBB", 64)
@@ -226,7 +231,7 @@ class TestOverrule:
         assert review.pending(conn, season=2026, week=14, now=NOW) == []
 
     def test_record_follows_sol_while_trials_keep_edgelord(self, conn):
-        self._review(conn, "BBB", 80)
+        self._historical_override(conn)
         conn.execute("UPDATE games SET home_score=31, away_score=10 WHERE game_id='g'")
         track.grade(conn)                                 # BBB -3 wins, AAA +3 loses
         assert track.record(conn, season=2026)["overall"]["record"] == "1-0"
@@ -242,7 +247,7 @@ class TestOverrule:
     def test_sync_shows_the_overrule(self, conn):
         from edgelord import sync
 
-        self._review(conn, "BBB", 80)
+        self._historical_override(conn)
         doc = [d for d in sync._game_documents(conn, 2026, 14) if d["game_id"] == "g"][0]
         assert doc["prediction"]["pick_side"] == "BBB"
         assert doc["review"]["overruled"] is True and doc["review"]["agrees"] is False

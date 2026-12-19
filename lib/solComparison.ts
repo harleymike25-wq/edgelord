@@ -31,23 +31,21 @@ export function solReview(game: Pick<Game, "home_team" | "away_team" | "predicti
   };
 }
 
-export function aiVsStats(panel: Consensus, sol: SolReview | null, market: ConsensusMarket) {
-  if (!sol || sol.market !== market || !sol.sameLine || !sol.agrees || sol.overruled) return false;
+export function aiVsStats(panel: Consensus, market: ConsensusMarket) {
   const v = panel[market].votes;
-  return v.Edgelord === sol.side && v.Ridge === -sol.side &&
-    v.Efficiency === -sol.side && v.Blend === -sol.side;
+  return !!v.Sol && v.Edgelord === v.Sol && v.Ridge === -v.Sol &&
+    v.Efficiency === -v.Sol && v.Blend === -v.Sol;
 }
 
-export function duelRecord(rows: { panel: Consensus; sol: SolReview | null }[], market: ConsensusMarket) {
+export function duelRecord(rows: { panel: Consensus }[], market: ConsensusMarket) {
   const result = { ai: 0, stats: 0, pushes: 0, pending: 0 };
-  for (const row of rows) {
-    if (!aiVsStats(row.panel, row.sol, market)) continue;
-    // Ridge and Efficiency form the majority on every qualifying matchup.
-    const outcome = row.panel[market].outcome;
-    if (outcome === "win") result.stats++;
-    else if (outcome === "loss") result.ai++;
-    else if (outcome === "push") result.pushes++;
-    else result.pending++;
+  for (const { panel } of rows) {
+    if (!aiVsStats(panel, market)) continue;
+    const { actual_side: actual, votes } = panel[market];
+    if (actual == null) result.pending++;
+    else if (actual === 0) result.pushes++;
+    else if (actual === votes.Sol) result.ai++;
+    else result.stats++;
   }
   return result;
 }

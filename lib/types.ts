@@ -104,9 +104,25 @@ export interface HeadToHead {
   [key: string]: unknown;
 }
 
-export type ForecastName = "Edgelord" | "Ridge" | "Efficiency" | "Blend";
+export type ForecastName = "Edgelord" | "Sol" | "Ridge" | "Efficiency" | "Blend";
+export interface SolForecast {
+  model: string;
+  forecast_at: string;
+  home: number;
+  away: number;
+  reasoning: string;
+  side: string;
+  blind_result: PickResult | null;
+  reviewed_at: string | null;
+  review_side: string | null;
+  review_result: PickResult | null;
+  confidence: number | null;
+  case_against: string | null;
+  weakest_point: string | null;
+}
 export type ConsensusMarket = "spread" | "winner" | "totals";
 export interface Decision {
+  actual_side?: -1 | 0 | 1 | null;
   group: "Unanimous" | "Split" | "On line" | "Incomplete";
   side: -1 | 0 | 1;
   votes: Partial<Record<ForecastName, -1 | 0 | 1>>;
@@ -122,6 +138,7 @@ export type Consensus = Record<ConsensusMarket, Decision> & {
 };
 
 export interface Game {
+  sol_v1?: SolForecast;
   consensus?: Consensus;
   line_history?: { at: string; line: number }[];
   game_id: string;

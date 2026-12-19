@@ -11,6 +11,7 @@ import {
   WeeklyRecord,
 } from "@/components/Stats";
 import { ProfitTrend } from "@/components/Trends";
+import { SolRecord } from "@/components/Sol";
 import { loadSeason } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +77,7 @@ export default async function RecordPage() {
         </>
       )}
 
+      <SolRecord games={payload.games} />
       <h3 className="section">Confidence tracking</h3>
       <ConfidenceTracking
         buckets={record.by_confidence}

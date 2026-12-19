@@ -1,15 +1,59 @@
-import type { Review } from "@/lib/types";
+import type { Game, Review } from "@/lib/types";
 
 const RESULT_LABEL = { win: "would have won", loss: "would have lost", push: "push" } as const;
 const OVERRULE_LABEL = { win: "won", loss: "lost", push: "push" } as const;
 
-/**
- * Sol's review: the case for the other side, in the voice of the dark, then
- * Sol's confession -- the side it would actually bet. Shown after Edgelord's
- * write-up because it argues against it. When Sol would bet the other side at
- * confidence 65 or more it overrules Edgelord, and its side is the pick; its
- * case then leads the write-up above, so it is not repeated here.
- */
+function pickLabel(game: Game, side: string) {
+  const p = game.prediction;
+  if (!p || p.line_at_pick == null || side === "pass") return side;
+  if (p.pick_type === "total") return side + " " + p.line_at_pick;
+  const points = p.pick_side === side ? -p.line_at_pick : p.line_at_pick;
+  return side + " " + (points > 0 ? "+" : "") + points;
+}
+
+export function SolStages({ game }: { game: Game }) {
+  const s = game.sol_v1;
+  if (!s) return null;
+  return <section className="sol">
+    <h3 className="section">Sol v1 · independent forecast</h3>
+    <p><strong>{game.away_team} {s.away} · {game.home_team} {s.home}</strong> · {pickLabel(game, s.side)} {s.blind_result}</p>
+    <p>{s.reasoning}</p>
+    <h3 className="section">Sol · after reviewing Edgelord</h3>
+    {s.review_side ? <>
+      <p><strong>{pickLabel(game, s.review_side)}</strong> · {s.review_side === s.side ? "Kept original side" : "Changed after review"} · Confidence {s.confidence} {s.review_result}</p>
+      <p>{s.case_against}</p>
+      <p className="note">Weakest point in Edgelord’s case · {s.weakest_point}</p>
+    </> : <p>Review pending</p>}
+    <p className="note">Only the independent forecast votes. Edgelord keeps the official pick.</p>
+  </section>;
+}
+
+export function SolRecord({ games }: { games: Game[] }) {
+  const rows = games.flatMap(g => g.sol_v1 ? [g.sol_v1] : []);
+  if (!rows.length) return null;
+  const paired = rows.filter(s => s.review_side && s.side !== "pass");
+  const changed = paired.filter(s => s.side !== s.review_side);
+  const helped = changed.filter(s => s.review_result === "win").length;
+  const hurt = changed.filter(s => s.review_result === "loss").length;
+  return <>
+    <h3 className="section">Sol v1 · independent vs reviewed</h3>
+    <div className="lab-table"><table>
+      <thead><tr><th>Stage</th><th>W–L–P</th><th>Win rate</th><th>Pending</th><th>Pass</th></tr></thead>
+      <tbody>{(["blind_result", "review_result"] as const).map(key => {
+        const blind = key === "blind_result";
+        const picks = rows.filter(s => blind ? s.side !== "pass" : !!s.review_side);
+        const w = picks.filter(s => s[key] === "win").length;
+        const l = picks.filter(s => s[key] === "loss").length;
+        const p = picks.filter(s => s[key] === "push").length;
+        return <tr key={key}><td>{blind ? "Independent" : "After review"}</td>
+          <td>{w}–{l}–{p}</td><td>{w+l ? (100*w/(w+l)).toFixed(1) + "%" : "—"}</td>
+          <td>{picks.length-w-l-p}</td><td>{blind ? rows.length-picks.length : 0}</td></tr>;
+      })}</tbody>
+    </table></div>
+    <p className="note">Sol changed sides on {changed.length} of {paired.length} paired picks. Changes helped {helped} times and hurt {hurt} times. Both stages use the same line. Earlier reviewer-only picks are excluded.</p>
+  </>;
+}
+
 export function SolPanel({ review }: { review: Review }) {
   const overruled = Boolean(review.overruled);
   const verdict = overruled
@@ -23,9 +67,7 @@ export function SolPanel({ review }: { review: Review }) {
     <div className="sol">
       <h3 className="section">{overruled ? "Sol · overruled" : "Sol · the case against"}</h3>
       <p className="sub">
-        The devil&apos;s advocate argues the other side of every pick, then says what
-        it would really bet. At confidence 65 or more against the pick, its side
-        becomes the pick.
+        Historical reviewer verdict. New Sol forecasts and reviews are tracked separately.
       </p>
 
       {!overruled && review.case_against && (

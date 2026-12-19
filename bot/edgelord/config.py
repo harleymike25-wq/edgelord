@@ -105,6 +105,7 @@ OPENAI_REVIEW_EFFORT = os.getenv("OPENAI_REVIEW_EFFORT", "medium")
 # Ceiling on review spend per calendar month, in USD. Review calls are also
 # written to api_usage, so they count toward MONTHLY_BUDGET_USD as well.
 REVIEW_MONTHLY_BUDGET_USD = float(os.getenv("OPENAI_REVIEW_MONTHLY_BUDGET_USD", "5"))
+SOL_AUTO = os.getenv("EDGELORD_SOL_AUTO", "0") == "1"
 
 # USD per million tokens, (input, output). gpt-6.2-sol is the Sol tier as
 # third-party guides listed it in December 2026; not yet confirmed on OpenAI's

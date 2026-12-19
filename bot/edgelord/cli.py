@@ -535,7 +535,7 @@ def cmd_efficiency(args) -> int:
 
 
 def cmd_weekly_shadows(args) -> int:
-    """Free scheduled run. Leave every paid predictor and budget untouched."""
+    """Run free forecasts and optional budgeted Sol stages before publication."""
     from datetime import datetime
     from . import benchmark, sync, track
     from .sources import nflverse
@@ -564,6 +564,18 @@ def cmd_weekly_shadows(args) -> int:
         import traceback
         traceback.print_exc()
         failed = True
+    if config.SOL_AUTO:
+        from . import sol
+        try:
+            with db.session() as conn:
+                rows = sol.pending(conn, season)
+                print("Sol games pending:", len(rows))
+                if sol.run(conn, rows, config.OPENAI_REVIEW_MODEL, config.OPENAI_REVIEW_EFFORT):
+                    failed = True
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            failed = True
     with db.session() as conn:
         result = sync.push(conn, season)
         print(result["firestore"])
@@ -628,57 +640,31 @@ def cmd_split_test(args) -> int:
 
 
 def cmd_review(args) -> int:
-    """ChatGPT's second opinion on this week's picks. Quotes first; sends only with --confirm."""
-    from . import review
+    """Run independent Sol first, then its advisory review."""
+    from . import review, sol
 
     db.init()
-    season = args.season or config.current_season()
-    model = args.model or config.OPENAI_REVIEW_MODEL
     if args.week is None and args.game is None:
         print("give --week or --game", file=sys.stderr)
         return 1
+    model = args.model or config.OPENAI_REVIEW_MODEL
     with db.session() as conn:
-        rows = review.pending(conn, season=season, week=args.week, game_id=args.game,
-                              model=model)
-        if not rows:
-            print("nothing to review: no standing picks before kickoff that "
-                  f"{model} has not seen")
+        rows = sol.pending(conn, args.season or config.current_season(), args.week, args.game)
+        calls, cost = sol.quote(rows, model)
+        print(f"{len(rows)} games, {calls} calls, estimated USD {cost:.2f}. "
+              f"Sol month to date USD {review.month_spend(conn):.2f} / {config.REVIEW_MONTHLY_BUDGET_USD:.2f}")
+        if args.dry_run or not args.confirm:
+            if args.dry_run and rows:
+                print(sol.blind_prompt(rows[0]))
             return 0
-        if args.dry_run:
-            print(review.build_prompt(rows[0]))
-            return 0
-        q = review.quote(rows, model)
-        spent = review.month_spend(conn)
-        print(f"{q['picks']} picks for {model}: about {q['input_tokens']:,} tokens in, "
-              f"{q['output_tokens']:,} out, about ${q['cost_usd']:.2f}"
-              + ("" if q["priced"] else " (no price on file for this model: "
-                 "quoted at the dearest tier)"))
-        print(f"review spend this month ${spent:.2f} of "
-              f"${config.REVIEW_MONTHLY_BUDGET_USD:.2f}")
-        if not args.confirm:
-            print("nothing sent. Rerun with --confirm to send.")
-            return 0
-        total = 0.0
-        for row in rows:
-            pick_text = review.sides(row)[1]
-            try:
-                out = review.review_one(conn, row, model=model, effort=args.effort)
-            except review.ReviewBudgetExceeded as e:
-                print(f"stopping: {e}", file=sys.stderr)
-                break
-            except Exception as e:  # noqa: BLE001
-                print(f"{row['game_id']}: FAILED {e}", file=sys.stderr)
-                continue
-            total += out["cost_usd"]
-            verdict = "agrees" if out["agrees"] else f"would take {out['side']}"
-            if out.get("overrule_id"):
-                verdict = f"OVERRULES -> {out['side']} (#{out['overrule_id']}, coin_flip)"
-            print(f"{row['game_id']:<18} {pick_text:<12} {verdict} "
-                  f"({out['confidence']})  weakest: {out['weakest_point']}")
-            if args.verbose:
-                print(f"    {out['case_against']}")
-        print(f"spent ${total:.4f}")
-    return 0
+        status = sol.run(conn, rows, model, args.effort or config.OPENAI_REVIEW_EFFORT)
+        if args.verbose:
+            docs = sol.documents(conn, args.season or config.current_season())
+            for row in rows:
+                doc = docs.get(row["game_id"])
+                if doc:
+                    print(row["game_id"], doc["reasoning"], doc["case_against"])
+        return status
 
 
 def cmd_sol_test(args) -> int:
@@ -700,10 +686,18 @@ def cmd_sol_test(args) -> int:
 
 
 def cmd_review_report(args) -> int:
-    from . import review
+    from . import review, sol
 
     db.init()
     with db.session() as conn:
+        docs = sol.documents(conn, args.season or config.current_season())
+        for label, key, side in (("Independent", "blind_result", "side"),
+                                 ("After review", "review_result", "review_side")):
+            grades = [d[key] for d in docs.values() if d[side] not in (None, "pass")
+                      and (not args.model or d["model"] == args.model)]
+            print(f"Sol v1 {label}: {grades.count('win')}-{grades.count('loss')}-"
+                  f"{grades.count('push')}, {grades.count(None)} pending")
+        print("Legacy reviews:")
         out = review.report(conn, season=args.season, model=args.model)
     print(f"{out['reviewed']} picks reviewed, {out['pending']} not yet graded")
     for key, label in (("bot_all_reviewed", "Bot, all reviewed"),
@@ -1204,7 +1198,7 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--capture", action="store_true", help="freeze current slate from cached schedule")
     s.set_defaults(func=cmd_efficiency)
 
-    s = sub.add_parser("weekly-shadows", help="refresh scores, freeze free forecasts and publish")
+    s = sub.add_parser("weekly-shadows", help="refresh scores, freeze forecasts, run opted-in Sol and publish")
     s.set_defaults(func=cmd_weekly_shadows)
 
     s = sub.add_parser("benchmark", help="compare paired forecasts without model calls")
@@ -1220,7 +1214,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_grade)
 
     s = sub.add_parser(
-        "review", help="ChatGPT's second opinion on standing picks (quotes; sends with --confirm)",
+        "review", aliases=["sol"], help="Blind Sol forecast then advisory review (quote unless --confirm)",
     )
     s.add_argument("--season", type=int)
     s.add_argument("--week", type=int)

@@ -120,8 +120,8 @@ def recipe() -> dict:
         },
         "baseline": {"elo": asdict(elo.DEFAULT), "qb": asdict(qb.DEFAULT)},
         "timing": {"keys": early.KEYS, "min_hours": early.MIN_HOURS},
-        # Sol can overrule a pick, so what it is told and when it wins are
-        # part of what decides one. The OpenAI model comes from settings.
+        # Retained only for blind-v13 fingerprint compatibility. Sol v1 has
+        # separate storage and no authority to replace the official pick.
         "sol_overrule": {
             "confidence": review.OVERRULE_CONFIDENCE,
             "tier": review.OVERRULE_TIER,

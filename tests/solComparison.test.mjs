@@ -11,40 +11,27 @@ const game = {
 };
 const sol = solReview(game);
 
-test("a review applies only to its own market and line", () => {
-  assert.equal(aiVsStats(panel, sol, "spread"), true);
-  assert.equal(aiVsStats(panel, sol, "winner"), false);
-  assert.equal(aiVsStats(panel, sol, "totals"), false);
+test("legacy reviews cannot vote as a blind forecast", () => {
+  assert.equal(sol.sameLine, true);
+  assert.equal(aiVsStats(panel, "spread"), false);
   assert.equal(solReview({ ...game, review: null }), null);
-  assert.equal(aiVsStats(panel, null, "spread"), false);
-  assert.equal(aiVsStats(panel, solReview({ ...game, consensus: { ...panel, line: 7 } }), "spread"), false);
+  assert.equal(solReview({ ...game, consensus: { ...panel, line: 7 } }).sameLine, false);
 });
 
-test("away picks, disagreement and overrides preserve the original review", () => {
-  const away = solReview({ ...game, prediction: { pick_type: "spread", pick_side: "NO", line_at_pick: -6.5 },
-    review: { side: "NO", edgelord_side: "TB", overruled: true } });
-  assert.equal(away.side, -1);
-  assert.equal(away.sameLine, true);
-  assert.equal(away.agrees, false);
-  assert.equal(aiVsStats(panel, away, "spread"), false);
-});
-
-test("all three statistical forecasts must oppose both AIs", () => {
-  for (const change of [{ Ridge: 0 }, { Blend: 1 }, { Efficiency: undefined }, { Edgelord: -1 }]) {
-    assert.equal(aiVsStats({ spread: { votes: { ...votes, ...change } } }, sol, "spread"), false);
+test("both independent forecasts must oppose all statistical forecasts", () => {
+  const full = { ...votes, Sol: 1 };
+  for (const market of ["spread", "winner", "totals"]) {
+    assert.equal(aiVsStats({ [market]: { votes: full } }, market), true);
+    for (const change of [{ Ridge: 0 }, { Blend: 1 }, { Efficiency: undefined }, { Sol: -1 }, { Edgelord: -1 }]) {
+      assert.equal(aiVsStats({ [market]: { votes: { ...full, ...change } } }, market), false);
+    }
   }
-  assert.equal(aiVsStats(panel, { ...sol, agrees: false }, "spread"), false);
 });
 
-test("total reviews are scored independently", () => {
-  const total = solReview({ ...game, prediction: { pick_type: "total", pick_side: "over", line_at_pick: 44 },
-    review: { side: "over", edgelord_side: "over" } });
-  assert.equal(aiVsStats(panel, total, "totals"), true);
-  assert.equal(aiVsStats(panel, total, "spread"), false);
-});
-
-test("season record awards the right group and separates pushes and pending", () => {
-  const rows = ["loss", "loss", "win", "push", null].map(outcome => ({ panel: { spread: { votes, outcome } }, sol }));
-  rows.push({ panel, sol: null });
+test("duel record scores 2-2 splits even when there is no consensus call", () => {
+  const rows = [1, 1, -1, 0, null].map(actual_side => ({
+    panel: { spread: { votes: { ...votes, Sol: 1 }, actual_side, outcome: null } },
+  }));
+  rows.push({ panel });
   assert.deepEqual(duelRecord(rows, "spread"), { ai: 2, stats: 1, pushes: 1, pending: 1 });
 });

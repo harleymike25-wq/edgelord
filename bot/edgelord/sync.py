@@ -61,7 +61,8 @@ def _client():
 
 def _game_documents(conn, season: int, week: int | None) -> list[dict]:
     """One document per game: schedule, current prediction, result if graded."""
-    from . import consensus
+    from . import consensus, sol
+    sol_docs = sol.documents(conn, season)
     panels = consensus.panels(conn, season)
     sql = """
         SELECT g.game_id, g.season, g.week, g.game_type, g.gameday, g.weekday,
@@ -259,6 +260,8 @@ def _game_documents(conn, season: int, week: int | None) -> list[dict]:
             doc["line_history"] = _history(conn, r)
         if r["game_id"] in panels:
             doc["consensus"] = panels[r["game_id"]]
+        if r["game_id"] in sol_docs:
+            doc["sol_v1"] = sol_docs[r["game_id"]]
         docs.append(doc)
     return docs
 
