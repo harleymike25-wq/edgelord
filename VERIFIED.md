@@ -1354,3 +1354,11 @@ this: a pick added once the result is known. Read the Week 15 record with
 that in mind. Graded as a win, +0.91 units. Season **103-99-5, -5.36 units**.
 Factor points and the write-up rebuilt from the stored shadow reply with
 `shadow.to_prediction`; no model calls, $0. Synced (224 game docs + record).
+
+**Week 15 Saturday-Sunday graded (2026-12-21).** `refresh` + `grade`, free:
+14 picks graded. Week 15 so far **8-7, +0.27 units** with the promoted SF
+-9.5 (#670); 7-7, -0.64 on the picks made before kickoff. BAL/PIT 13-13
+graded PIT -2.5 a loss. Sol's side on its 14 graded reviews also went 7-7:
+5-5 where it agreed, 2-2 where it differed (PHI +11.5 and CAR +3.5 right,
+MIA +13.5 and ARI +4.5 wrong). Season **110-106-5, -6.00 units**. NE@KC
+(KC -10.5; Sol takes NE) pending tonight. Synced.
