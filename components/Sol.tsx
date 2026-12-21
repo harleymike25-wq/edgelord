@@ -1,4 +1,5 @@
 import type { Game, Review } from "@/lib/types";
+import { solHeadToHead, type Tally } from "@/lib/solComparison";
 
 const RESULT_LABEL = { win: "would have won", loss: "would have lost", push: "push" } as const;
 const OVERRULE_LABEL = { win: "won", loss: "lost", push: "push" } as const;
@@ -35,7 +36,30 @@ export function SolRecord({ games }: { games: Game[] }) {
   const changed = paired.filter(s => s.side !== s.review_side);
   const helped = changed.filter(s => s.review_result === "win").length;
   const hurt = changed.filter(s => s.review_result === "loss").length;
+  const h = solHeadToHead(games);
+  const line = (who: string, t: Tally) => {
+    const n = t.wins + t.losses;
+    return <tr key={who}><td>{who}</td>
+      <td>{t.wins}–{t.losses}{t.pushes ? `–${t.pushes}` : ""}</td>
+      <td>{n ? (100 * t.wins / n).toFixed(1) + "%" : "—"}</td>
+      <td>{t.units > 0 ? "+" : ""}{t.units.toFixed(2)}</td><td>{t.pending}</td></tr>;
+  };
+  const head = <thead><tr><th>Who</th><th>W–L</th><th>Win rate</th><th>Units</th><th>Pending</th></tr></thead>;
   return <>
+    <h3 className="section">Sol vs Edgelord</h3>
+    <p className="note">Sol’s own pick, locked before it sees Edgelord’s, graded as its own record at
+      the line Edgelord picked at, −110. Edgelord keeps the official pick. Where the two split, one
+      of them wins each game, so that row decides whether Sol should ever overrule.</p>
+    <div className="lab-table"><table>{head}<tbody>
+      {line("Sol", h.sol)}
+      {line("Edgelord, same games", h.edgelord)}
+    </tbody></table></div>
+    <p className="note">Where they split · {h.splits} of {h.games} games</p>
+    <div className="lab-table"><table>{head}<tbody>
+      {line("Sol", h.solSplits)}
+      {line("Edgelord", h.edgelordSplits)}
+    </tbody></table></div>
+
     <h3 className="section">Sol v1 · independent vs reviewed</h3>
     <div className="lab-table"><table>
       <thead><tr><th>Stage</th><th>W–L–P</th><th>Win rate</th><th>Pending</th><th>Pass</th></tr></thead>

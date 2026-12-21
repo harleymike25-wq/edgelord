@@ -1372,3 +1372,13 @@ sol-v1 flow (b189eb2): two calls, an independent forecast locked first
 (KC 24.1-15.6, so NE +10.5, $0.015) then the review (NE at 55, $0.005).
 Total **$0.089**, about $0.01 over the quote because sol-v1 makes two calls.
 Synced.
+
+**Sol's own record, beside Edgelord's (2026-12-21).** Owner's call, after
+deciding not to let Sol always overrule: grade Sol's locked independent
+pick (sol-v1) as its own record and overrule only if it earns it on the
+splits. `edgelord sol-record` (free) and a "Sol vs Edgelord" section at the
+top of the Sol block on `/record` (`solHeadToHead` in `lib/solComparison.ts`),
+both at the line Edgelord picked at, -110. First reading, Week 15: 15 games,
+**Sol 7-7, Edgelord 7-7**; they split on 11, **5-5 each**; NE@KC pending.
+Page and command agree. 1 new node test (4 passing), `tsc` clean, pytest
+495 passing, page renders with 0 console errors. No model calls, $0.

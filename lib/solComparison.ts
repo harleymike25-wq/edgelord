@@ -49,3 +49,40 @@ export function duelRecord(rows: { panel: Consensus }[], market: ConsensusMarket
   }
   return result;
 }
+
+export type Tally = { wins: number; losses: number; pushes: number; pending: number; units: number };
+
+type Graded = "win" | "loss" | "push" | null | undefined;
+
+function tally(grades: Graded[]): Tally {
+  const t: Tally = { wins: 0, losses: 0, pushes: 0, pending: 0, units: 0 };
+  for (const g of grades) {
+    if (g === "win") { t.wins++; t.units += 10 / 11; }
+    else if (g === "loss") { t.losses++; t.units -= 1; }
+    else if (g === "push") t.pushes++;
+    else t.pending++;
+  }
+  t.units = Math.round(t.units * 100) / 100;
+  return t;
+}
+
+type H2HGame = {
+  prediction: { pick_side: string } | null;
+  result: { pick_result: Graded } | null;
+  sol_v1?: { side: string; blind_result: Graded } | null;
+};
+
+/** Sol's locked, independent pick against Edgelord's official pick on the same
+ * games, at the line Edgelord picked at, and on the games where they split. */
+export function solHeadToHead(games: H2HGame[]) {
+  const both = games.filter(g => g.sol_v1 && g.sol_v1.side !== "pass" && g.prediction);
+  const split = both.filter(g => g.sol_v1!.side !== g.prediction!.pick_side);
+  return {
+    games: both.length,
+    splits: split.length,
+    sol: tally(both.map(g => g.sol_v1!.blind_result)),
+    edgelord: tally(both.map(g => g.result?.pick_result)),
+    solSplits: tally(split.map(g => g.sol_v1!.blind_result)),
+    edgelordSplits: tally(split.map(g => g.result?.pick_result)),
+  };
+}

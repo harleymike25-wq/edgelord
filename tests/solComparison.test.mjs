@@ -35,3 +35,28 @@ test("duel record scores 2-2 splits even when there is no consensus call", () =>
   rows.push({ panel });
   assert.deepEqual(duelRecord(rows, "spread"), { ai: 2, stats: 1, pushes: 1, pending: 1 });
 });
+
+test("Sol's own picks are graded beside Edgelord's, overall and on splits", async () => {
+  const { solHeadToHead } = await import("../lib/solComparison.ts");
+  const g = (pick, res, side, blind) => ({
+    prediction: { pick_side: pick }, result: res ? { pick_result: res } : null,
+    sol_v1: { side, blind_result: blind },
+  });
+  const h = solHeadToHead([
+    g("KC", "win", "KC", "win"),       // agree, both win
+    g("SEA", "loss", "PHI", "win"),    // split, Sol right
+    g("GB", "win", "MIA", "loss"),     // split, Edgelord right
+    g("PIT", "loss", "BAL", "win"),    // split, Sol right
+    g("NE", null, "KC", null),         // split, pending
+    g("DEN", "win", "pass", null),     // Sol passed: left out
+    { prediction: { pick_side: "LA" }, result: { pick_result: "win" } }, // no Sol forecast
+  ]);
+  assert.equal(h.games, 5);
+  assert.equal(h.splits, 4);
+  assert.deepEqual([h.sol.wins, h.sol.losses, h.sol.pending], [3, 1, 1]);
+  assert.deepEqual([h.edgelord.wins, h.edgelord.losses, h.edgelord.pending], [2, 2, 1]);
+  assert.deepEqual([h.solSplits.wins, h.solSplits.losses], [2, 1]);
+  assert.deepEqual([h.edgelordSplits.wins, h.edgelordSplits.losses], [1, 2]);
+  assert.equal(h.sol.units, 1.73);
+  assert.equal(h.edgelord.units, -0.18);
+});

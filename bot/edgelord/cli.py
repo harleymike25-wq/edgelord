@@ -685,6 +685,22 @@ def cmd_sol_test(args) -> int:
     return 0
 
 
+def cmd_sol_record(args) -> int:
+    """Sol's own locked picks graded beside Edgelord's, overall and where they split. Free."""
+    from . import sol
+
+    db.init()
+    season = args.season or config.current_season()
+    with db.session() as conn:
+        out = sol.record(conn, season)
+    print(f"Sol's independent picks, {season}: {out['games']} games, {out['splits']} splits")
+    for key, label in (("sol", "Sol, all"), ("edgelord", "Edgelord, same games"),
+                       ("sol_on_splits", "Sol, splits"), ("edgelord_on_splits", "Edgelord, splits")):
+        b = out[key]
+        print(f"  {label:<22} {b['record']:<9} units {b['units']:+.2f}  pending {b['pending']}")
+    return 0
+
+
 def cmd_review_report(args) -> int:
     from . import review, sol
 
@@ -1234,6 +1250,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("sol-test", help="Sol's overruled picks against Edgelord's originals")
     s.add_argument("--season", type=int)
     s.set_defaults(func=cmd_sol_test)
+
+    s = sub.add_parser("sol-record", help="Sol's own locked picks graded beside Edgelord's (no cost)")
+    s.add_argument("--season", type=int)
+    s.set_defaults(func=cmd_sol_record)
 
     s = sub.add_parser(
         "split-test", help="split picks as made against the projected winner, from 2026 Week 14",

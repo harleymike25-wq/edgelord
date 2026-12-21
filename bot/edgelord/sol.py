@@ -205,3 +205,46 @@ def documents(conn, season):
         doc.update(blind_result=grade(r["side"]), review_result=grade(r["review_side"]))
         docs[r["game_id"]] = doc
     return docs
+
+
+def _tally(grades):
+    b = {"wins": 0, "losses": 0, "pushes": 0, "pending": 0, "units": 0.0}
+    for g in grades:
+        if g is None:
+            b["pending"] += 1
+        else:
+            b[{"win": "wins", "loss": "losses", "push": "pushes"}[g]] += 1
+            b["units"] += 10 / 11 if g == "win" else -1.0 if g == "loss" else 0.0
+    b["units"] = round(b["units"], 2)
+    b["record"] = f"{b['wins']}-{b['losses']}" + (f"-{b['pushes']}" if b["pushes"] else "")
+    return b
+
+
+def record(conn, season):
+    """Sol's locked, independent pick graded as its own record beside Edgelord's.
+
+    Every game Sol forecast blind, at the line Edgelord picked at, -110. Then the
+    same for the games where the two split: the ones that decide whether Sol
+    should ever overrule. Free.
+    """
+    docs = documents(conn, season)
+    ours = {r["game_id"]: r["pick_result"] for r in conn.execute("""
+        SELECT p.game_id, res.pick_result FROM predictions p
+        JOIN games g ON g.game_id=p.game_id
+        LEFT JOIN results res ON res.prediction_id=p.id
+        WHERE g.season=? AND p.superseded_by IS NULL AND p.run_label NOT IN ('backtest','sol')
+    """, (season,))}
+    picks = {r["game_id"]: r["pick_side"] for r in conn.execute("""
+        SELECT p.game_id, p.pick_side FROM predictions p JOIN games g ON g.game_id=p.game_id
+        WHERE g.season=? AND p.superseded_by IS NULL AND p.run_label NOT IN ('backtest','sol')
+    """, (season,))}
+    rows = [(gid, d) for gid, d in docs.items() if d["side"] not in (None, "pass")]
+    split = [(gid, d) for gid, d in rows if d["side"] != picks.get(gid)]
+    return {
+        "games": len(rows),
+        "sol": _tally(d["blind_result"] for _, d in rows),
+        "edgelord": _tally(ours.get(gid) for gid, _ in rows),
+        "splits": len(split),
+        "sol_on_splits": _tally(d["blind_result"] for _, d in split),
+        "edgelord_on_splits": _tally(ours.get(gid) for gid, _ in split),
+    }
