@@ -1362,3 +1362,13 @@ graded PIT -2.5 a loss. Sol's side on its 14 graded reviews also went 7-7:
 5-5 where it agreed, 2-2 where it differed (PHI +11.5 and CAR +3.5 right,
 MIA +13.5 and ARI +4.5 wrong). Season **110-106-5, -6.00 units**. NE@KC
 (KC -10.5; Sol takes NE) pending tonight. Synced.
+
+**NE@KC rerun (2026-12-21).** `recheck` (free) tagged it `[RERUN]`: NE QB
+Tommy DeVito went from limited to questionable; line unchanged at KC -10.5.
+Owner approved ~$0.08. New official **#671 supersedes #669: still KC -10.5,
+coin_flip**, now KC by 11.8, edge 1.3 (was 3.6). The write-up leans on the
+wind (gusts near 40 mph). Sonnet 5.5 high, $0.069. Sol ran under the new
+sol-v1 flow (b189eb2): two calls, an independent forecast locked first
+(KC 24.1-15.6, so NE +10.5, $0.015) then the review (NE at 55, $0.005).
+Total **$0.089**, about $0.01 over the quote because sol-v1 makes two calls.
+Synced.
