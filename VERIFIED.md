@@ -1382,3 +1382,20 @@ both at the line Edgelord picked at, -110. First reading, Week 15: 15 games,
 **Sol 7-7, Edgelord 7-7**; they split on 11, **5-5 each**; NE@KC pending.
 Page and command agree. 1 new node test (4 passing), `tsc` clean, pytest
 495 passing, page renders with 0 console errors. No model calls, $0.
+
+**NE@KC graded (2026-12-24).** KC won 23-20, so KC -10.5 (#671) lost and
+Sol's NE +10.5 won. Edgelord's season **110-107-5, -7.00 units**. Sol's
+record on its 15 locked picks: Sol 8-7, Edgelord 7-8; splits 6-5 to Sol.
+
+**Week 16 Thursday-Friday, blind-v13 (2026-12-24).** Owner approved ~$0.37,
+$0.40 at most, for 4 games; actual **$0.355** (Sonnet 5.5 high $0.279, Sol
+$0.077). Free `refresh`, `snapshot-lines` and `recheck` first. Official
+#672-#675: **HOU -6.5** lean (edge 1.27), **CHI -3.5** lean (1.07),
+**BUF -3** coin_flip (0.91), **SEA -3.5** lean (2.72). Sol's locked forecast
+agrees on HOU (51) and splits on GB +3.5 (52), DEN +3 (53), LA +3.5 (53).
+HOU@PHI's quarterback sources disagreed: the schedule still names Joe Milton
+III, ruled Out; the pick used Tanner McKee, the listed QB1. The three Friday
+games had practice reports only, no game statuses yet, so the write-ups'
+"Garrett-less" Rams and Gordon "out" are assumptions; recheck Friday.
+Sol's four games ran in parallel for the first time, no failures. Report
+written, synced (240 game docs + record).
